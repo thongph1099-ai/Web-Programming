@@ -1,8 +1,8 @@
 ## PRJ-MF-05 — Đóng dự án và tổng hợp kết quả
 
-> Trạng thái: **đề xuất tuần 1, chưa chốt**. Chỗ ghi **[chờ xác nhận – MF-0x]** là phần của luồng khác, được đề xuất tạm để mục MF-05 hoàn chỉnh; người phụ trách luồng đó sửa lại cho khớp. Chỗ ghi **chưa xác nhận** là quyết định chưa có nguồn, chờ Leader/chủ nghiệp vụ chốt.
+> Trạng thái: **đề xuất tuần 1, chưa chốt**. Chỗ ghi **[chờ xác nhận – MF-0x]** là phần của luồng khác, được đề xuất tạm để mục MF-05 hoàn chỉnh; người phụ trách luồng đó sửa lại cho khớp. Chỗ ghi **chưa xác nhận** là quyết định chưa có nguồn, chờ chốt.
 
-- **Mã thay đổi / người phụ trách:** PRJ-MF-05 / [điền tên người phụ trách MF-05].
+- **Mã thay đổi / người phụ trách:** PRJ-MF-05 / Phạm Huỳnh Bảo Như.
 - **FR, MF, AC liên quan:** PRJ-FR-05, PRJ-MF-05, PRJ-AC-05, PRJ-RQ-CORE-05.
 - **Phần mềm tham khảo:**
   - Odoo 18 — [Project profitability](https://www.odoo.com/documentation/18.0/applications/services/project/project_management/project_profitability.html): đối chiếu giờ công, chi phí, hóa đơn của dự án. `REQUIREMENTS.md` gán nguồn này cho PRJ-MF-05.
