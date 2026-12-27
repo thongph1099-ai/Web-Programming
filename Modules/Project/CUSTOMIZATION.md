@@ -511,3 +511,36 @@ Nếu chưa có nguồn phù hợp:
 ghi chưa đủ điều kiện, không tuyên bố hoàn thành dữ liệu.
 
 Kết quả thực tế: <Bổ sung sau khi khảo sát>.
+
+
+## PRJ-MF-04 — Nghiệm thu mốc bàn giao
+
+> Đề xuất tuần 1, chưa có code.
+
+- **Phụ trách:** Phạm Hoàng Thông. **Mã:** PRJ-FR-04, PRJ-MF-04, PRJ-AC-04, PRJ-RQ-CORE-04.
+- **Tham khảo:** [Odoo 18, Task stages and statuses](https://www.odoo.com/documentation/18.0/applications/services/project/tasks/task_stages_statuses.html)
+- **Luồng:** nộp minh chứng → đề nghị nghiệm thu → chấp nhận hoặc trả lại kèm lý do.
+- **Trạng thái mốc:** `planned` → `submitted` → `accepted` / `returned`.
+
+| Bảng | Lưu gì |
+|---|---|
+| `prj_milestones` | mốc: dự án, tên, hạn, người duyệt, trạng thái, version |
+| `prj_deliverables` | sản phẩm bàn giao của mốc |
+| `prj_acceptance_criteria` | tiêu chí của mốc |
+| `prj_evidences` | file minh chứng, số phiên bản, người nộp |
+| `prj_acceptances` | kết quả, lý do, người duyệt, thời điểm |
+| `prj_acceptance_items` | từng tiêu chí đạt hay không, theo bản minh chứng nào |
+
+**Quy tắc**
+
+- Thiếu minh chứng hoặc việc bắt buộc chưa `done` thì không được gửi duyệt.
+- Người nộp không được tự duyệt. Trả lại phải có lý do.
+- Nộp lại là tạo phiên bản mới, không ghi đè.
+- Kiểm tra quyền và ghi nhật ký theo MF-01; hai người sửa cùng lúc thì báo 409; gửi trùng không tạo thêm.
+
+**Liên quan:** dùng dự án, quyền, audit, layout của MF-01 và công việc của MF-02, MF-03. MF-01, MF-05 dùng bảng mốc.
+
+**Chờ chốt:** quyền nộp/duyệt trong `ProjectAccess`; ai tạo bảng tài liệu nền; loại file và dung lượng.
+
+**Kiểm tra:** chưa chạy.
+
