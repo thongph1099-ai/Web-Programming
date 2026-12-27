@@ -540,6 +540,15 @@ Kết quả thực tế: <Bổ sung sau khi khảo sát>.
 
 **Liên quan:** dùng dự án, quyền, audit, layout của MF-01 và công việc của MF-02, MF-03. MF-01, MF-05 dùng bảng mốc.
 
+**Phạm vi và kỹ thuật**
+
+- **Đợt này:** nộp minh chứng, duyệt, trả lại, xem lịch sử. **Chưa làm:** xuất hóa đơn, khách ngoài tự nghiệm thu.
+- **Đường dẫn dự kiến:** dưới `/modules/project/milestones` (xem, nộp, chấp nhận, trả lại), chi tiết bổ sung tuần 2.
+- **Migration:** tạo bảng mới, viết từ tuần 2; không có dữ liệu cũ cần chuyển.
+- **Queue, biến môi trường:** chưa cần.
+- **Triển khai, khôi phục:** bổ sung khi có code.
+- **Review:** Leader; PR của nhánh `PRJ-MF-04-de-xuat-bang`.
+
 **Chờ chốt:** quyền nộp/duyệt trong `ProjectAccess`; ai tạo bảng tài liệu nền; loại file và dung lượng.
 
 **Kiểm tra:** chưa chạy.
