@@ -59,7 +59,7 @@ if (app()->environment('local')) {
             Route::get('/modules/project/preview',
                 function () use ($previewProjects) {
 
-                    return view('project::preview', [
+                    return view('project::projects.index', [
                         'projects' => $previewProjects,
                     ]);
 
@@ -111,7 +111,7 @@ if (app()->environment('local')) {
                         ];
                     }
 
-                    return view('project::preview-detail', [
+                    return view('project::projects.show', [
                         'projectHeader' => $project,
                         'projectTabs' => $projectTabs,
                         'activeTab' => $activeTab,
