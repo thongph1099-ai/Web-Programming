@@ -115,6 +115,22 @@ final class ProjectAccess
             );
         }
     }
+        /**
+     * Kiểm tra quyền để hiển thị chức năng trên giao diện.
+     */
+    public function can(
+        User $user,
+        string $ability,
+        Project $project
+    ): bool {
+        try {
+            $this->authorize($user, $ability, $project);
+
+            return true;
+        } catch (AuthorizationException $exception) {
+            return false;
+        }
+    }
 
     public function assertActive(Project $project): void
     {

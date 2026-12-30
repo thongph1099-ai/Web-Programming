@@ -290,12 +290,14 @@ Thành phần chung:
 
 **Endpoint MF-01 tuần 2:**
 
-| Method | URL                                   | Chức năng       |
-| ------ | ------------------------------------- | --------------- |
-| GET    | `/modules/project/projects`           | Danh sách dự án |
-| GET    | `/modules/project/projects/create`    | Form tạo dự án  |
-| POST   | `/modules/project/projects`           | Lưu dự án nháp  |
-| GET    | `/modules/project/projects/{project}` | Chi tiết dự án  |
+| Method | URL                                           | Chức năng              |
+| ------ | --------------------------------------------- | ---------------------- |
+| GET    | `/modules/project/projects`                   | Danh sách dự án        |
+| GET    | `/modules/project/projects/create`            | Form tạo dự án         |
+| POST   | `/modules/project/projects`                   | Lưu dự án nháp         |
+| GET    | `/modules/project/projects/{project}`         | Chi tiết dự án         |
+| POST   | `/modules/project/projects/{project}/members` | Thêm thành viên        |
+| POST   | `/modules/project/projects/{project}/start`   | Xác nhận bắt đầu dự án |
 
 - Request tạo: code, name, objective, scope, manager_id,
   start_on, due_on, idempotency_key.
@@ -362,12 +364,25 @@ Review/PR: <Leader>.
 - Layout Blade dùng chung toàn module.
 - Kiểm thử nghiệp vụ trên Docker/MySQL.
 
+#### Bổ sung sớm chức năng phục vụ tích hợp MF-02:
+
+- Hiển thị danh sách thành viên theo quyền dự án.
+- Thêm thành viên với role member, acceptor hoặc external.
+- Kiểm tra quyền manage_members và chặn thành viên trùng.
+- Xác nhận chuyển dự án từ draft sang active.
+- Kiểm tra quyền start, dữ liệu bắt buộc và expected_version.
+- Tăng version dự án khi thêm thành viên hoặc bắt đầu dự án.
+- Ghi audit project.member_added và project.started
+  trong cùng transaction.
+- Danh sách người dùng được kiểm tra theo quyền truy cập
+  Module Project và phạm vi được phép tham gia.
+- Không hard-code ID hoặc email tài khoản.
+- Nguồn nhân sự theo phạm vi doanh nghiệp: pending.
+
 Chưa triển khai trong đợt này:
 
-- Chỉnh sửa và xác nhận bắt đầu dự án.
-- Quản lý thành viên và chuyển trạng thái đầy đủ.
-- Tích hợp nghiệp vụ MF-02 đến MF-05.
-- Huấn luyện hoặc tích hợp AI.
+- Chỉnh sửa thông tin dự án và thay đổi chủ trì.
+- Thu hồi thành viên, tạm dừng, tiếp tục và hủy dự án.
 
 #### Dữ liệu và migration
 
@@ -448,16 +463,20 @@ Quyền riêng của task, blocker, nghiệm thu và đóng dự án
 
 #### Kết quả kiểm thử
 
-| Nội dung                | Kết quả       |
-| ----------------------- | ------------- |
-| PHP syntax              | Chưa chạy     |
-| Migration MySQL         | Chưa chạy     |
-| Model và quan hệ        | Chưa chạy     |
-| Quyền cấp dự án         | Chưa chạy     |
-| Audit và rollback       | Chưa chạy     |
-| Layout Blade            | Chưa chạy     |
-| Docker smoke test       | Chưa chạy     |
-| PostgreSQL / SQL Server | Chưa kiểm tra |
+| Nội dung                                     | Kết quả |
+| -------------------------------------------- | ------- |
+| Migration MySQL                              | Đạt     |
+| Model và quan hệ                             | Đạt     |
+| Tạo dự án và lưu database                    | Đạt     |
+| Thiếu chủ trì giữ nháp                       | Đạt     |
+| Validation dữ liệu                           | Đạt     |
+| Danh sách, tìm kiếm và chi tiết dự án        | Đạt     |
+| Phân quyền truy cập dự án                    | Đạt     |
+| Thêm thành viên và phân vai trò              | Đạt     |
+| Chặn thêm trùng thành viên                   | Đạt     |
+| Giới hạn quyền cộng tác viên ngoài cấp dự án | Đạt     |
+| Xác nhận bắt đầu dự án                       | Đạt     |
+| Kiểm tra dữ liệu trước khi bắt đầu           | Đạt     |
 
 Người review: Leader.
 

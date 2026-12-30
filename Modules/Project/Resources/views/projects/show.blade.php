@@ -4,7 +4,106 @@
 
 @section('project-description', 'Thông tin và phạm vi thực hiện dự án.')
 
+@section('project-actions')
+
+    @if($canStart)
+
+        <button type="button"
+                class="prj-btn prj-btn-success"
+                id="show-start-project">
+
+            <svg class="prj-icon"
+                 viewBox="0 0 24 24"
+                 aria-hidden="true">
+
+                <circle cx="12" cy="12" r="9"/>
+
+                <path d="m10 8 6 4-6 4Z"/>
+
+            </svg>
+
+            Bắt đầu dự án
+
+        </button>
+
+    @endif
+
+@endsection
+
 @section('project-content')
+    @if($canStart)
+
+        <div class="prj-card"
+             id="start-project-form"
+             style="margin-bottom: 20px;"
+             @if(!$errors->any()) hidden @endif>
+
+            <h3 class="prj-card-title">
+
+                Xác nhận bắt đầu dự án
+
+            </h3>
+
+            <p class="prj-card-description">
+
+                Sau khi xác nhận, dự án sẽ chuyển sang trạng thái
+                Đang thực hiện và cho phép lập kế hoạch công việc.
+
+            </p>
+
+            <form method="POST"
+                  action="{{ route('modules.project.projects.start', [
+                      'project' => $projectHeader['id']
+                  ]) }}">
+
+                @csrf
+
+                <input type="hidden"
+                       name="expected_version"
+                       value="{{ $projectVersion }}">
+
+                <div class="prj-alert prj-info"
+                     style="margin-top: 18px;">
+
+                    <label>
+
+                        <input type="checkbox"
+                               name="confirmed"
+                               value="1"
+                               required>
+
+                        Tôi xác nhận đã kiểm tra thông tin,
+                        phạm vi thực hiện và người phụ trách dự án.
+
+                    </label>
+
+                </div>
+
+                <div class="prj-actions"
+                     style="justify-content: flex-end;">
+
+                    <button type="button"
+                            class="prj-btn prj-btn-secondary"
+                            id="cancel-start-project">
+
+                        Quay lại
+
+                    </button>
+
+                    <button type="submit"
+                            class="prj-btn prj-btn-success">
+
+                        Xác nhận bắt đầu
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    @endif
 
     <div class="prj-detail-grid">
 
@@ -177,3 +276,41 @@
     </div>
 
 @endsection
+@push('scripts')
+
+    <script>
+        (() => {
+            const button = document.getElementById(
+                'show-start-project'
+            );
+
+            const form = document.getElementById(
+                'start-project-form'
+            );
+
+            const cancel = document.getElementById(
+                'cancel-start-project'
+            );
+
+            if (!button || !form) {
+                return;
+            }
+
+            button.addEventListener('click', () => {
+                form.hidden = !form.hidden;
+
+                if (!form.hidden) {
+                    form.querySelector(
+                        '[name="confirmed"]'
+                    )?.focus();
+                }
+            });
+
+            cancel?.addEventListener('click', () => {
+                form.hidden = true;
+                button.focus();
+            });
+        })();
+    </script>
+
+@endpush

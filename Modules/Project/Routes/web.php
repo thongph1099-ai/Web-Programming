@@ -34,6 +34,21 @@ Route::middleware(['auth', 'can:access Project'])
         Route::get('/{project}', [ProjectController::class, 'show'])
             ->whereNumber('project')
             ->name('show');
+        // Thêm thành viên.
+        Route::post(
+            '/{project}/members',
+            [ProjectController::class, 'addMember']
+        )
+            ->whereNumber('project')
+            ->name('members.store');
+
+        // Xác nhận bắt đầu dự án.
+        Route::post(
+            '/{project}/start',
+            [ProjectController::class, 'start']
+        )
+            ->whereNumber('project')
+            ->name('start');
 
     });
 

@@ -9,12 +9,16 @@ use Illuminate\View\View;
 use Modules\Project\Models\Project;
 use Modules\Project\Services\ProjectAccess;
 use Modules\Project\Services\ProjectCreationService;
+use Modules\Project\Models\ProjectMember;
+use Modules\Project\Services\ProjectManagementService;
+use Illuminate\Validation\Rule;
 
 final class ProjectController
 {
     public function __construct(
         private ProjectAccess $access,
-        private ProjectCreationService $creation
+        private ProjectCreationService $creation,
+        private ProjectManagementService $management
     ) {
     }
 
@@ -147,38 +151,171 @@ final class ProjectController
             ->with('status', $message);
     }
 
-    /**
-     * Xem chi tiết dự án theo quyền.
+        /**
+     * Chi tiết và danh sách thành viên dự án.
      */
     public function show(Request $request, int $project): View
     {
+        $user = $request->user();
+
         $record = $this->access
-            ->readableProjects($request->user())
+            ->readableProjects($user)
             ->with('manager:id,name')
             ->whereKey($project)
             ->firstOrFail();
 
-        $url = route('modules.project.projects.show', [
-            'project' => $record->id,
-        ]);
+        $activeTab = $request->query('tab', 'overview');
 
-        return view('project::projects.show', [
-            'projectHeader' => $this->present($record),
+        abort_unless(
+            in_array($activeTab, ['overview', 'members'], true),
+            404
+        );
 
-            'projectTabs' => [
-                'overview' => [
-                    'label' => 'Tổng quan',
-                    'url' => $url,
-                ],
+        $projectTabs = [
+            'overview' => [
+                'label' => 'Tổng quan',
+                'url' => route(
+                    'modules.project.projects.show',
+                    ['project' => $record->id]
+                ),
             ],
 
-            'activeTab' => 'overview',
+            'members' => [
+                'label' => 'Thành viên',
+                'url' => route(
+                    'modules.project.projects.show',
+                    [
+                        'project' => $record->id,
+                        'tab' => 'members',
+                    ]
+                ),
+            ],
+        ];
 
-            'projectListUrl' => route(
-                'modules.project.projects.index'
-            ),
+        $canManageMembers = $this->access->can(
+            $user,
+            'manage_members',
+            $record
+        );
 
+        $canStart = $this->access->can(
+            $user,
+            'start',
+            $record
+        );
+
+        $data = [
+            'projectHeader' => $this->present($record),
+            'projectTabs' => $projectTabs,
+            'activeTab' => $activeTab,
+            'projectListUrl' => route('modules.project.projects.index'),
+            'projectVersion' => $record->version,
+            'canManageMembers' => $canManageMembers,
+            'canStart' => $canStart,
+        ];
+
+        if ($activeTab === 'members') {
+            $data['members'] = $record->members()
+                ->with('user:id,name')
+                ->where('status', ProjectMember::ACTIVE)
+                ->orderBy('id')
+                ->get();
+
+            $data['availableMembers'] = $canManageMembers
+                ? $this->management->availableMembers($user, $record)
+                : collect();
+
+            return view('project::members.index', $data);
+        }
+
+        return view('project::projects.show', $data);
+    }
+
+        /**
+     * Thêm thành viên vào dự án.
+     */
+    public function addMember(
+        Request $request,
+        int $project
+    ): RedirectResponse {
+        $data = $request->validate([
+            'user_id' => [
+                'required',
+                'integer',
+                'min:1',
+            ],
+
+            'role' => [
+                'required',
+                'string',
+                Rule::in([
+                    ProjectMember::MEMBER,
+                    ProjectMember::ACCEPTOR,
+                    ProjectMember::EXTERNAL,
+                ]),
+            ],
+
+            'expected_version' => [
+                'required',
+                'integer',
+                'min:1',
+            ],
+        ], [
+            'user_id.required' => 'Vui lòng chọn thành viên.',
+            'role.required' => 'Vui lòng chọn vai trò.',
+            'role.in' => 'Vai trò không hợp lệ.',
+            'expected_version.required' => 'Thiếu phiên bản dự án.',
         ]);
+
+        $this->management->addMember(
+            $request->user(),
+            $project,
+            $data
+        );
+
+        return redirect()
+            ->route('modules.project.projects.show', [
+                'project' => $project,
+                'tab' => 'members',
+            ])
+            ->with('status', 'Thêm thành viên thành công.');
+    }
+
+    /**
+     * Xác nhận bắt đầu dự án.
+     */
+    public function start(
+        Request $request,
+        int $project
+    ): RedirectResponse {
+        $data = $request->validate([
+            'expected_version' => [
+                'required',
+                'integer',
+                'min:1',
+            ],
+
+            'confirmed' => [
+                'required',
+                'accepted',
+            ],
+        ], [
+            'expected_version.required' => 'Thiếu phiên bản dự án.',
+            'confirmed.required' => 'Vui lòng xác nhận bắt đầu dự án.',
+            'confirmed.accepted' => 'Bạn chưa xác nhận bắt đầu dự án.',
+        ]);
+
+        $this->management->start(
+            $request->user(),
+            $project,
+            (int) $data['expected_version']
+        );
+
+        return redirect()
+            ->route('modules.project.projects.show', [
+                'project' => $project,
+            ])
+            ->with('status', 'Dự án đã bắt đầu thực hiện.');
     }
 
     /**
