@@ -4,8 +4,7 @@ File dùng chung của nhóm module Project, mỗi luồng một mục theo mã 
 
 ## PRJ-MF-01 — Khởi tạo dự án và phân quyền
 
-> Trạng thái: Đề xuất tuần 1, chờ nhóm xác nhận.
-> Code tuần 1 chỉ gồm provider; chưa có migration/service nghiệp vụ.
+Trạng thái: Đang triển khai MF-01 tuần 2 trên môi trường local.
 
 ### 1. Phạm vi và căn cứ
 
@@ -249,24 +248,25 @@ Thành phần chung:
 - Escape nội dung; form ghi dữ liệu có CSRF.
 - Asset của layout Project dùng nội bộ.
 
-**Triển khai tuần 2:**
+**Cập nhật tuần 2 — Giao diện chung MF-01**
 
 - `project::layouts.app`: layout chung toàn module.
-- `project::layouts.styles`: CSS và thành phần giao diện dùng chung.
-- `project::layouts.project`: layout chi tiết dự án, điều hướng
-  các chức năng MF-01 đến MF-07.
-- Trang chức năng trong dự án sử dụng section `project-content`.
-- Dự kiến truyền `$projectHeader`, `$projectTabs`, `$activeTab`
-  và `$projectListUrl` từ backend.
-- Các luồng tự triển khai giao diện nghiệp vụ và kiểm tra quyền
-  truy cập dữ liệu phía server.
-- GET `/modules/project/preview` và
-  GET `/modules/project/preview/{code}` dùng kiểm tra giao diện
-  trên môi trường local, yêu cầu auth và `access Project`.
-- Preview chỉ dùng dữ liệu minh họa, không ghi database,
-  không dùng làm bằng chứng hoàn thành nghiệp vụ.
-- Loại bỏ preview tạm khi thay bằng màn hình nghiệp vụ thật.
-- Kiểm thử giao diện và responsive: pending.
+- `project::layouts.styles`: CSS dùng chung.
+- `project::layouts.project`: layout chi tiết và điều hướng
+  chức năng, bao gồm menu Trợ lý AI.
+- `project::projects.index`: danh sách dự án.
+- `project::projects.create`: form tạo dự án.
+- `project::projects.show`: chi tiết dự án.
+- Các luồng sử dụng section project-content để triển khai
+  nội dung nghiệp vụ riêng.
+- Tích hợp dữ liệu thật từ controller theo quyền truy cập.
+- Loại bỏ route và dữ liệu preview tạm của MF-01.
+- Danh sách và chi tiết sử dụng dữ liệu database thông qua
+  ProjectController và ProjectAccess.
+- Điểm vào Module Project chuyển đến danh sách dự án theo quyền.
+- Giữ nguyên chức năng thực hành của hệ thống tại
+  `/modules/project/examples`.
+- Các tab nghiệp vụ được tích hợp khi có route và quyền tương ứng.
 
 ### 7. Hợp đồng với các luồng khác
 
@@ -288,7 +288,24 @@ Thành phần chung:
 
 ### 8. Route, migration, kiểm thử và triển khai
 
-- Route/request/response cụ thể: bổ sung trước khi viết endpoint.
+**Endpoint MF-01 tuần 2:**
+
+| Method | URL                                   | Chức năng       |
+| ------ | ------------------------------------- | --------------- |
+| GET    | `/modules/project/projects`           | Danh sách dự án |
+| GET    | `/modules/project/projects/create`    | Form tạo dự án  |
+| POST   | `/modules/project/projects`           | Lưu dự án nháp  |
+| GET    | `/modules/project/projects/{project}` | Chi tiết dự án  |
+
+- Request tạo: code, name, objective, scope, manager_id,
+  start_on, due_on, idempotency_key.
+- Server xác định created_by, status, visibility và version.
+- Thành công chuyển về danh sách dự án.
+- Validate dữ liệu, chống tạo trùng và ghi audit cùng transaction.
+- Từ chối truy cập trái quyền bằng 403/404.
+- Cùng idempotency_key khác dữ liệu trả 409.
+- Endpoint nghiệp vụ không phụ thuộc APP_ENV.
+- Kiểm tra đăng nhập, quyền module và quyền cấp bản ghi phía server.
 - Route có auth, access Project và quyền bản ghi.
 - Scanner hiện có bọc module.active.
 - Giữ examples, không đăng ký trùng route.
@@ -337,12 +354,17 @@ Review/PR: <Leader>.
   prj_project_members, prj_project_audits.
 - ProjectAccess kiểm tra quyền cấp dự án.
 - ProjectAudit ghi lịch sử thao tác dùng chung.
-- Layout Blade dùng chung project::layouts.app.
-- Kiểm thử nền tảng trên Docker/MySQL.
+- ProjectCreationService xử lý tạo dự án nháp.
+- ProjectController xử lý danh sách, tạo và chi tiết dự án.
+- Tạo dự án, lưu database, thiếu chủ trì giữ nháp.
+- Tự tạo membership nội bộ khi chọn chủ trì.
+- Hiển thị danh sách và chi tiết dự án theo quyền.
+- Layout Blade dùng chung toàn module.
+- Kiểm thử nghiệp vụ trên Docker/MySQL.
 
 Chưa triển khai trong đợt này:
 
-- Endpoint tạo và danh sách dự án.
+- Chỉnh sửa và xác nhận bắt đầu dự án.
 - Quản lý thành viên và chuyển trạng thái đầy đủ.
 - Tích hợp nghiệp vụ MF-02 đến MF-05.
 - Huấn luyện hoặc tích hợp AI.
@@ -410,7 +432,13 @@ Quyền riêng của task, blocker, nghiệm thu và đóng dự án
 
 - Không thêm dependency hoặc env.
 - Không thêm queue cho nghiệp vụ nền hiện tại.
-- Không thêm endpoint nghiệp vụ trong đợt này.
+- Bổ sung endpoint tạo, danh sách và chi tiết dự án.
+- Không hard-code email hoặc ID người dùng.
+- Local/testing hỗ trợ chọn tài khoản cùng role demo.student.Project
+  có quyền access Project làm chủ trì.
+- Ngoài trường hợp demo, người tạo chỉ tự chọn mình làm chủ trì
+  trong khi chờ tích hợp nguồn nhân sự chính thức.
+- Nguồn nhân sự và phạm vi doanh nghiệp chính thức: pending.
 - Provider đã có từ tuần 1 tự nạp migration và view.
 - Chạy migration trên database phát triển riêng.
 - Kiểm tra database, model, quyền, audit và layout.

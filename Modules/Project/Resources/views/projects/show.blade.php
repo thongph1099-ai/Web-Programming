@@ -1,146 +1,120 @@
 @extends('project::layouts.project')
 
-@section('project-title')
+@section('project-title', 'Tổng quan dự án')
 
-    {{ $projectTabs[$activeTab]['label'] }}
-
-@endsection
-
-@section('project-actions')
-
-    @if($activeTab === 'overview')
-
-        <button type="button"
-                class="prj-btn"
-                disabled>
-
-            Chỉnh sửa dự án
-
-        </button>
-
-    @elseif($activeTab === 'members')
-
-        <button type="button"
-                class="prj-btn"
-                disabled>
-
-            + Thêm thành viên
-
-        </button>
-
-    @endif
-
-@endsection
+@section('project-description', 'Thông tin và phạm vi thực hiện dự án.')
 
 @section('project-content')
 
-    {{-- ========== TỔNG QUAN MF-01 ========== --}}
+    <div class="prj-detail-grid">
 
-    @if($activeTab === 'overview')
+        {{-- ========== THÔNG TIN DỰ ÁN ========== --}}
 
-        <div class="prj-detail-grid">
+        <div class="prj-card">
 
-            {{-- Thông tin dự án --}}
+            <h3 class="prj-card-title">
+                Thông tin dự án
+            </h3>
 
-            <div class="prj-card">
+            <div class="prj-detail-row">
 
-                <h3 class="prj-card-title">
-                    Thông tin dự án
-                </h3>
+                <span class="prj-detail-label">
+                    Mã dự án
+                </span>
 
-                <div class="prj-detail-row">
-
-                    <span class="prj-detail-label">
-                        Mã dự án
-                    </span>
-
-                    <span class="prj-code">
-                        {{ $projectHeader['code'] }}
-                    </span>
-
-                </div>
-
-                <div class="prj-detail-row">
-
-                    <span class="prj-detail-label">
-                        Tên dự án
-                    </span>
-
-                    <span class="prj-detail-value">
-                        {{ $projectHeader['name'] }}
-                    </span>
-
-                </div>
-
-                <div class="prj-detail-row">
-
-                    <span class="prj-detail-label">
-                        Người chủ trì
-                    </span>
-
-                    <span class="prj-detail-value">
-                        {{ $projectHeader['manager'] }}
-                    </span>
-
-                </div>
-
-                <div class="prj-detail-row">
-
-                    <span class="prj-detail-label">
-                        Mục tiêu
-                    </span>
-
-                    <span class="prj-detail-value">
-                        {{ $projectHeader['objective'] }}
-                    </span>
-
-                </div>
-
-                <div class="prj-detail-row">
-
-                    <span class="prj-detail-label">
-                        Thời hạn
-                    </span>
-
-                    <span class="prj-detail-value">
-                        {{ $projectHeader['deadline'] }}
-                    </span>
-
-                </div>
-
-                <div class="prj-detail-row">
-
-                    <span class="prj-detail-label">
-                        Phạm vi truy cập
-                    </span>
-
-                    <span class="prj-detail-value">
-                        Riêng tư
-                    </span>
-
-                </div>
+                <span class="prj-code">
+                    {{ $projectHeader['code'] }}
+                </span>
 
             </div>
 
-            {{-- Thành viên --}}
+            <div class="prj-detail-row">
 
-            <div class="prj-card">
+                <span class="prj-detail-label">
+                    Tên dự án
+                </span>
 
-                <div class="prj-toolbar">
+                <span class="prj-detail-value">
+                    {{ $projectHeader['name'] }}
+                </span>
 
-                    <h3 class="prj-card-title">
-                        Thành viên
-                    </h3>
+            </div>
 
-                    <a href="{{ $projectTabs['members']['url'] }}">
-                        Xem tất cả
-                    </a>
+            <div class="prj-detail-row">
 
-                </div>
+                <span class="prj-detail-label">
+                    Mục tiêu
+                </span>
+
+                <span class="prj-detail-value">
+                    {{ $projectHeader['objective'] }}
+                </span>
+
+            </div>
+
+            <div class="prj-detail-row">
+
+                <span class="prj-detail-label">
+                    Phạm vi công việc
+                </span>
+
+                <span class="prj-detail-value">
+                    {{ $projectHeader['scope'] }}
+                </span>
+
+            </div>
+
+            <div class="prj-detail-row">
+
+                <span class="prj-detail-label">
+                    Ngày bắt đầu
+                </span>
+
+                <span class="prj-detail-value">
+                    {{ $projectHeader['start_on'] }}
+                </span>
+
+            </div>
+
+            <div class="prj-detail-row">
+
+                <span class="prj-detail-label">
+                    Thời hạn
+                </span>
+
+                <span class="prj-detail-value">
+                    {{ $projectHeader['deadline'] }}
+                </span>
+
+            </div>
+
+            <div class="prj-detail-row">
+
+                <span class="prj-detail-label">
+                    Phạm vi truy cập
+                </span>
+
+                <span class="prj-detail-value">
+                    Riêng tư
+                </span>
+
+            </div>
+
+        </div>
+
+        {{-- ========== NGƯỜI CHỦ TRÌ ========== --}}
+
+        <div class="prj-card">
+
+            <h3 class="prj-card-title">
+                Người chủ trì
+            </h3>
+
+            @if($projectHeader['manager_id'] !== null)
 
                 <div class="prj-member">
 
-                    <span class="prj-avatar {{ $projectHeader['color'] }}">
+                    <span class="prj-avatar prj-indigo">
                         {{ $projectHeader['avatar'] }}
                     </span>
 
@@ -158,170 +132,48 @@
 
                 </div>
 
-            </div>
+            @else
 
-        </div>
+                <div class="prj-alert prj-warning"
+                     style="margin-top: 16px; margin-bottom: 0;">
 
-        {{-- Mốc bàn giao và tài liệu --}}
-
-        <div class="prj-detail-grid" style="margin-top: 20px;">
-
-            <div class="prj-card">
-
-                <div class="prj-toolbar">
-
-                    <h3 class="prj-card-title">
-                        Mốc bàn giao
-                    </h3>
-
-                    <a href="{{ $projectTabs['milestones']['url'] }}">
-                        Xem chi tiết
-                    </a>
+                    Dự án chưa có người chủ trì.
+                    Cần phân công trước khi bắt đầu thực hiện.
 
                 </div>
 
-                <p class="prj-card-description">
-                    Chưa có dữ liệu mốc bàn giao trong bản xem thử.
-                </p>
+            @endif
+
+            <hr class="prj-divider">
+
+            <h3 class="prj-card-title">
+                Trạng thái dự án
+            </h3>
+
+            <div style="margin-top: 14px;">
+
+                <span class="prj-badge prj-{{ $projectHeader['status'] }}">
+
+                    {{ $projectHeader['label'] }}
+
+                </span>
 
             </div>
 
-            <div class="prj-card">
+            @if($projectHeader['status'] === 'draft')
 
-                <h3 class="prj-card-title">
-                    Tài liệu nền
-                </h3>
+                <p class="prj-card-description"
+                   style="margin-top: 12px;">
 
-                <p class="prj-card-description">
-                    Chưa có tài liệu trong bản xem thử.
+                    Dự án đang trong giai đoạn thiết lập
+                    thông tin ban đầu.
+
                 </p>
 
-            </div>
+            @endif
 
         </div>
 
-    {{-- ========== THÀNH VIÊN MF-01 ========== --}}
-
-    @elseif($activeTab === 'members')
-
-        <div class="prj-card">
-
-            <div class="prj-table-wrap">
-
-                <table class="prj-table">
-
-                    <thead>
-                        <tr>
-                            <th scope="col">Thành viên</th>
-                            <th scope="col">Vai trò</th>
-                            <th scope="col">Trạng thái</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        <tr>
-
-                            <td>
-
-                                <div class="prj-person">
-
-                                    <span class="prj-avatar {{ $projectHeader['color'] }}">
-                                        {{ $projectHeader['avatar'] }}
-                                    </span>
-
-                                    <strong>
-                                        {{ $projectHeader['manager'] }}
-                                    </strong>
-
-                                </div>
-
-                            </td>
-
-                            <td>Chủ trì dự án</td>
-
-                            <td>
-
-                                <span class="prj-badge prj-completed">
-                                    Đang tham gia
-                                </span>
-
-                            </td>
-
-                        </tr>
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-        </div>
-
-    {{-- ========== CÁC CHỨC NĂNG CÒN LẠI ========== --}}
-
-    @else
-
-        @php
-            $previewDescriptions = [
-                'tasks' => 'Quản lý cây công việc, phân công, thời hạn và phụ thuộc.',
-
-                'progress' => 'Theo dõi tiến độ, ghi giờ và quản lý vướng mắc.',
-
-                'milestones' => 'Quản lý mốc bàn giao, minh chứng và nghiệm thu.',
-
-                'closure' => 'Kiểm tra điều kiện, đối chiếu và đóng dự án.',
-
-                'wbs' => 'Gợi ý cấu trúc công việc từ bản mô tả dự án.',
-
-                'risks' => 'Theo dõi nguy cơ trễ hạn và các yếu tố ảnh hưởng.',
-
-                'audits' => 'Tra cứu lịch sử thao tác và thay đổi dữ liệu.',
-            ];
-        @endphp
-
-        <div class="prj-card">
-
-            <div class="prj-empty-state">
-
-                <div class="prj-empty-icon">
-
-                    <svg class="prj-icon"
-                         viewBox="0 0 24 24"
-                         aria-hidden="true">
-
-                        <rect x="3" y="3"
-                              width="18" height="18" rx="3"/>
-
-                        <path d="M3 9h18M9 9v12"/>
-
-                    </svg>
-
-                </div>
-
-                <h3>
-                    {{ $projectTabs[$activeTab]['label'] }}
-                </h3>
-
-                <p>
-                    {{ $previewDescriptions[$activeTab] ?? '' }}
-                </p>
-
-                <p>
-                    Chức năng chưa được tích hợp vào bản xem thử.
-                </p>
-
-            </div>
-
-        </div>
-
-    @endif
-
-    <p class="prj-table-footer">
-
-        Bản xem thử giao diện Module Project.
-        Dữ liệu minh họa, chưa kết nối nghiệp vụ thực tế.
-
-    </p>
+    </div>
 
 @endsection
