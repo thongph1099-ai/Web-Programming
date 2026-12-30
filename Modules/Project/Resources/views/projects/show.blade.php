@@ -258,6 +258,12 @@
 
         </div>
 
+    {{-- ========== NGHIỆM THU MF-04 ========== --}}
+
+    @elseif($activeTab === 'milestones')
+
+        @include('project::milestones.panel')
+
     {{-- ========== CÁC CHỨC NĂNG CÒN LẠI ========== --}}
 
     @else
