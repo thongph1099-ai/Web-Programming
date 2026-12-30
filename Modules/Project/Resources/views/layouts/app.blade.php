@@ -79,23 +79,14 @@
                          aria-label="Điều hướng dự án">
 
                         @php
-                            $projectListRoute = null;
+    $projectListRoute = Route::has('modules.project.projects.index')
+        ? 'modules.project.projects.index'
+        : null;
 
-                            if (Route::has('modules.project.projects.index')) {
-                                $projectListRoute = 'modules.project.projects.index';
-                            } elseif (
-                                app()->environment('local')
-                                && Route::has('modules.project.preview')
-                            ) {
-                                $projectListRoute = 'modules.project.preview';
-                            }
-
-                            $projectTabActive = request()->routeIs(
-                                'modules.project.projects.*',
-                                'modules.project.preview',
-                                'modules.project.preview.*'
-                                );
-                        @endphp
+    $projectTabActive = request()->routeIs(
+        'modules.project.projects.*'
+    );
+@endphp
 
                         @if($projectListRoute)
                             <a href="{{ route($projectListRoute) }}"
