@@ -4,8 +4,7 @@ File dùng chung của nhóm module Project, mỗi luồng một mục theo mã 
 
 ## PRJ-MF-01 — Khởi tạo dự án và phân quyền
 
-> Trạng thái: Đề xuất tuần 1, chờ nhóm xác nhận.
-> Code tuần 1 chỉ gồm provider; chưa có migration/service nghiệp vụ.
+Trạng thái: Đang triển khai MF-01 tuần 2 trên môi trường local.
 
 ### 1. Phạm vi và căn cứ
 
@@ -249,24 +248,25 @@ Thành phần chung:
 - Escape nội dung; form ghi dữ liệu có CSRF.
 - Asset của layout Project dùng nội bộ.
 
-**Triển khai tuần 2:**
+**Cập nhật tuần 2 — Giao diện chung MF-01**
 
 - `project::layouts.app`: layout chung toàn module.
-- `project::layouts.styles`: CSS và thành phần giao diện dùng chung.
-- `project::layouts.project`: layout chi tiết dự án, điều hướng
-  các chức năng MF-01 đến MF-07.
-- Trang chức năng trong dự án sử dụng section `project-content`.
-- Dự kiến truyền `$projectHeader`, `$projectTabs`, `$activeTab`
-  và `$projectListUrl` từ backend.
-- Các luồng tự triển khai giao diện nghiệp vụ và kiểm tra quyền
-  truy cập dữ liệu phía server.
-- GET `/modules/project/preview` và
-  GET `/modules/project/preview/{code}` dùng kiểm tra giao diện
-  trên môi trường local, yêu cầu auth và `access Project`.
-- Preview chỉ dùng dữ liệu minh họa, không ghi database,
-  không dùng làm bằng chứng hoàn thành nghiệp vụ.
-- Loại bỏ preview tạm khi thay bằng màn hình nghiệp vụ thật.
-- Kiểm thử giao diện và responsive: pending.
+- `project::layouts.styles`: CSS dùng chung.
+- `project::layouts.project`: layout chi tiết và điều hướng
+  chức năng, bao gồm menu Trợ lý AI.
+- `project::projects.index`: danh sách dự án.
+- `project::projects.create`: form tạo dự án.
+- `project::projects.show`: chi tiết dự án.
+- Các luồng sử dụng section project-content để triển khai
+  nội dung nghiệp vụ riêng.
+- Tích hợp dữ liệu thật từ controller theo quyền truy cập.
+- Loại bỏ route và dữ liệu preview tạm của MF-01.
+- Danh sách và chi tiết sử dụng dữ liệu database thông qua
+  ProjectController và ProjectAccess.
+- Điểm vào Module Project chuyển đến danh sách dự án theo quyền.
+- Giữ nguyên chức năng thực hành của hệ thống tại
+  `/modules/project/examples`.
+- Các tab nghiệp vụ được tích hợp khi có route và quyền tương ứng.
 
 ### 7. Hợp đồng với các luồng khác
 
@@ -288,7 +288,26 @@ Thành phần chung:
 
 ### 8. Route, migration, kiểm thử và triển khai
 
-- Route/request/response cụ thể: bổ sung trước khi viết endpoint.
+**Endpoint MF-01 tuần 2:**
+
+| Method | URL                                           | Chức năng              |
+| ------ | --------------------------------------------- | ---------------------- |
+| GET    | `/modules/project/projects`                   | Danh sách dự án        |
+| GET    | `/modules/project/projects/create`            | Form tạo dự án         |
+| POST   | `/modules/project/projects`                   | Lưu dự án nháp         |
+| GET    | `/modules/project/projects/{project}`         | Chi tiết dự án         |
+| POST   | `/modules/project/projects/{project}/members` | Thêm thành viên        |
+| POST   | `/modules/project/projects/{project}/start`   | Xác nhận bắt đầu dự án |
+
+- Request tạo: code, name, objective, scope, manager_id,
+  start_on, due_on, idempotency_key.
+- Server xác định created_by, status, visibility và version.
+- Thành công chuyển về danh sách dự án.
+- Validate dữ liệu, chống tạo trùng và ghi audit cùng transaction.
+- Từ chối truy cập trái quyền bằng 403/404.
+- Cùng idempotency_key khác dữ liệu trả 409.
+- Endpoint nghiệp vụ không phụ thuộc APP_ENV.
+- Kiểm tra đăng nhập, quyền module và quyền cấp bản ghi phía server.
 - Route có auth, access Project và quyền bản ghi.
 - Scanner hiện có bọc module.active.
 - Giữ examples, không đăng ký trùng route.
@@ -337,15 +356,33 @@ Review/PR: <Leader>.
   prj_project_members, prj_project_audits.
 - ProjectAccess kiểm tra quyền cấp dự án.
 - ProjectAudit ghi lịch sử thao tác dùng chung.
-- Layout Blade dùng chung project::layouts.app.
-- Kiểm thử nền tảng trên Docker/MySQL.
+- ProjectCreationService xử lý tạo dự án nháp.
+- ProjectController xử lý danh sách, tạo và chi tiết dự án.
+- Tạo dự án, lưu database, thiếu chủ trì giữ nháp.
+- Tự tạo membership nội bộ khi chọn chủ trì.
+- Hiển thị danh sách và chi tiết dự án theo quyền.
+- Layout Blade dùng chung toàn module.
+- Kiểm thử nghiệp vụ trên Docker/MySQL.
+
+#### Bổ sung sớm chức năng phục vụ tích hợp MF-02:
+
+- Hiển thị danh sách thành viên theo quyền dự án.
+- Thêm thành viên với role member, acceptor hoặc external.
+- Kiểm tra quyền manage_members và chặn thành viên trùng.
+- Xác nhận chuyển dự án từ draft sang active.
+- Kiểm tra quyền start, dữ liệu bắt buộc và expected_version.
+- Tăng version dự án khi thêm thành viên hoặc bắt đầu dự án.
+- Ghi audit project.member_added và project.started
+  trong cùng transaction.
+- Danh sách người dùng được kiểm tra theo quyền truy cập
+  Module Project và phạm vi được phép tham gia.
+- Không hard-code ID hoặc email tài khoản.
+- Nguồn nhân sự theo phạm vi doanh nghiệp: pending.
 
 Chưa triển khai trong đợt này:
 
-- Endpoint tạo và danh sách dự án.
-- Quản lý thành viên và chuyển trạng thái đầy đủ.
-- Tích hợp nghiệp vụ MF-02 đến MF-05.
-- Huấn luyện hoặc tích hợp AI.
+- Chỉnh sửa thông tin dự án và thay đổi chủ trì.
+- Thu hồi thành viên, tạm dừng, tiếp tục và hủy dự án.
 
 #### Dữ liệu và migration
 
@@ -410,7 +447,13 @@ Quyền riêng của task, blocker, nghiệm thu và đóng dự án
 
 - Không thêm dependency hoặc env.
 - Không thêm queue cho nghiệp vụ nền hiện tại.
-- Không thêm endpoint nghiệp vụ trong đợt này.
+- Bổ sung endpoint tạo, danh sách và chi tiết dự án.
+- Không hard-code email hoặc ID người dùng.
+- Local/testing hỗ trợ chọn tài khoản cùng role demo.student.Project
+  có quyền access Project làm chủ trì.
+- Ngoài trường hợp demo, người tạo chỉ tự chọn mình làm chủ trì
+  trong khi chờ tích hợp nguồn nhân sự chính thức.
+- Nguồn nhân sự và phạm vi doanh nghiệp chính thức: pending.
 - Provider đã có từ tuần 1 tự nạp migration và view.
 - Chạy migration trên database phát triển riêng.
 - Kiểm tra database, model, quyền, audit và layout.
@@ -420,16 +463,20 @@ Quyền riêng của task, blocker, nghiệm thu và đóng dự án
 
 #### Kết quả kiểm thử
 
-| Nội dung                | Kết quả       |
-| ----------------------- | ------------- |
-| PHP syntax              | Chưa chạy     |
-| Migration MySQL         | Chưa chạy     |
-| Model và quan hệ        | Chưa chạy     |
-| Quyền cấp dự án         | Chưa chạy     |
-| Audit và rollback       | Chưa chạy     |
-| Layout Blade            | Chưa chạy     |
-| Docker smoke test       | Chưa chạy     |
-| PostgreSQL / SQL Server | Chưa kiểm tra |
+| Nội dung                                     | Kết quả |
+| -------------------------------------------- | ------- |
+| Migration MySQL                              | Đạt     |
+| Model và quan hệ                             | Đạt     |
+| Tạo dự án và lưu database                    | Đạt     |
+| Thiếu chủ trì giữ nháp                       | Đạt     |
+| Validation dữ liệu                           | Đạt     |
+| Danh sách, tìm kiếm và chi tiết dự án        | Đạt     |
+| Phân quyền truy cập dự án                    | Đạt     |
+| Thêm thành viên và phân vai trò              | Đạt     |
+| Chặn thêm trùng thành viên                   | Đạt     |
+| Giới hạn quyền cộng tác viên ngoài cấp dự án | Đạt     |
+| Xác nhận bắt đầu dự án                       | Đạt     |
+| Kiểm tra dữ liệu trước khi bắt đầu           | Đạt     |
 
 Người review: Leader.
 
@@ -464,17 +511,23 @@ Người review: Leader.
   - Danh sách mức ưu tiên — requirements chỉ ghi "ưu tiên", đề xuất `low` / `normal` / `high` / `urgent`.
   - Giá trị mặc định của `is_required` (đề xuất `true`).
   - Task đang giao cho thành viên bị gỡ khỏi dự án xử lý thế nào (requirements chỉ yêu cầu "kiểm tra phân quyền khi đổi thành viên").
-- **Phạm vi đợt này (tuần 1):** chỉ đề xuất bảng `prj_tasks`, `prj_task_dependencies`. Chưa có migration, model, route, giao diện (tuần 2–3).
-- **Route, method, request/response:** chưa thiết kế (tuần 2).
+- **Phạm vi tuần 1:** đề xuất bảng `prj_tasks`, `prj_task_dependencies`.
+- **Phạm vi tuần 2:** migration, model hai bảng; tạo công việc, cây công việc, giao việc và giao diện tab Công việc. **Chưa làm:** sửa/xóa công việc, khai báo phụ thuộc và chặn vòng, cảnh báo quá tải, chốt kế hoạch (`published`), gắn mốc, chia sẻ task cho cộng tác viên ngoài.
+- **Route, method, request/response:** dưới `/modules/project/projects/{project}/tasks`, tên `modules.project.tasks.*`.
+  - `GET /` (`index`): cây công việc; không có quyền xem dự án → 404.
+  - `POST /` (`store`): `title`, `parent_id`, `description`, `expected_result`, `source_ref`, `estimate_minutes`, `start_on`, `due_on`, `priority`, `is_required`, `assignee_id`, `idempotency_key`. Server tự sinh `code` theo cây (`1`, `1.1`, `1.1.1`), `status`, `version`, `plan_state`, `created_by`.
+  - `POST /{task}/assign` (`assign`): `assignee_id` (trống = bỏ giao), `expected_version`; lệch version → 409.
+  - Không đủ quyền → 403; người nhận không hợp lệ hoặc công việc cha khác dự án → lỗi nhập liệu.
 - **Vai trò, permission:** `access Project` cấp module; cấp bản ghi dùng hàm kiểm tra quyền dùng chung của MF-01 **[chờ xác nhận – MF-01]**. Chỉ Quản lý dự án tạo/sửa kế hoạch; người nhận việc phải là thành viên dự án; chỉ thao tác khi dự án ở trạng thái còn hoạt động. Cộng tác viên ngoài chỉ đọc task được chia sẻ — cách đánh dấu chia sẻ (cột trên `prj_tasks` hay bảng riêng) **[chờ xác nhận – MF-01]**.
 - **Bảng dữ liệu:** xem mục [Bảng đề xuất](#bảng-đề-xuất). Dữ liệu gốc của `prj_tasks`, `prj_task_dependencies` thuộc MF-02; `status` sau khi tạo thuộc MF-03.
   - Tiền tố `prj_` theo `CUSTOMIZATION_GUIDE.md` §7 mục 5 (tránh trùng tên bảng giữa phân hệ, như `ai_*` của module AI); quy tắc áp dụng cho bảng của mọi luồng (vd. `prj_projects`, `prj_project_members`).
   - Người nhận việc trỏ `users.id`. Theo "Ranh giới dữ liệu dùng chung" (`REQUIREMENTS.md`), hồ sơ nhân viên thuộc Employees; Employees chưa được làm nên tạm dùng tài khoản người dùng, tích hợp Employees ghi `pending`.
-- **Migration:** chưa viết. Khi viết: Schema Builder, không ENUM / SQL riêng của từng DB, tên index ngắn tiền tố `prj_`, chạy được MySQL / PostgreSQL / SQL Server; migration nạp qua provider của MF-01.
+- **Migration:** `2026_12_31_020000_create_prj_tasks_tables.php`, chạy sau migration `prj_projects` của MF-01. Chỉ tạo bảng mới, không đổi dữ liệu cũ. Khóa ngoại dùng mặc định NO ACTION (vẫn chặn xóa như `restrict`, SQL Server không có từ khóa RESTRICT). `milestone_id` chưa có khóa ngoại.
 - **Service, idempotency:** tạo task có `idempotency_key` (unique theo dự án); sửa task kiểm tra `version` trong transaction có `lockForUpdate`, lệch → 409; thêm phụ thuộc kiểm tra vòng trong transaction (theo mẫu `app/Training/Drafts.php`). Mỗi thao tác tạo/sửa/thêm phụ thuộc/chốt kế hoạch ghi audit qua hàm audit dùng chung của MF-01 **[chờ xác nhận – MF-01]**: người thao tác, thời điểm, giá trị trước/sau, lý do; không ghi nguyên payload.
 - **Config/env mới:** không.
 - **Phụ thuộc / hợp đồng tích hợp:** xem mục [Liên quan luồng khác](#liên-quan-luồng-khác).
-- **Kiểm tra ánh xạ AC (dự kiến tuần 3):** A → B rồi B → A bị chặn; cha–con vòng bị chặn; giao cho người ngoài dự án bị chặn; hai người sửa cùng `version` → 409; gửi trùng `idempotency_key` không tạo thêm task.
+- **Kiểm tra tuần 2:** `Modules/Project/Tests/verify-tasks.php` — mã và thứ tự cây, gửi trùng, cha khác dự án, quyền chủ trì/thành viên/người ngoài, dự án nháp, giao cho người ngoài/đã rời/cộng tác viên ngoài, lệch version → 409, audit. Ngày 01/01/2027 đạt trên MySQL 8 và PostgreSQL 15; SQL Server 2022 mới kiểm tra lệnh tạo bảng.
+- **Kiểm tra ánh xạ AC còn lại (tuần 3):** A → B rồi B → A bị chặn; cha–con vòng bị chặn khi cho đổi công việc cha.
 - **Triển khai, smoke test, khôi phục:** chưa có.
 - **AI:** MF-06 (gợi ý WBS) nhập kết quả vào `prj_tasks` ở `plan_state = draft`, Quản lý xác nhận mới `published`; `source_ref` giữ liên kết tới brief. Dữ liệu/train MF-06 từ tuần 3.
 - **Người review / Leader tích hợp / PR:** Leader. Nơi push nhánh và mở PR theo hướng dẫn của Leader.

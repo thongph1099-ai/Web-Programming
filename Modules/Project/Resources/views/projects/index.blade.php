@@ -13,22 +13,24 @@
 
 @section('actions')
 
-    <button type="button"
-            class="prj-btn"
-            disabled
-            title="Chức năng đang được phát triển">
+    @if($canCreate)
 
-        <svg class="prj-icon"
-             viewBox="0 0 24 24"
-             aria-hidden="true">
+        <a href="{{ route('modules.project.projects.create') }}"
+           class="prj-btn">
 
-            <path d="M12 5v14M5 12h14"/>
+            <svg class="prj-icon"
+                 viewBox="0 0 24 24"
+                 aria-hidden="true">
 
-        </svg>
+                <path d="M12 5v14M5 12h14"/>
 
-        Tạo dự án
+            </svg>
 
-    </button>
+            Tạo dự án
+
+        </a>
+
+    @endif
 
 @endsection
 
@@ -257,10 +259,10 @@
                             </td>
                             <td>
 
-    <a href="{{ route('modules.project.preview.show', [
-            'code' => $project['code']
-        ]) }}"
-       class="prj-btn prj-btn-secondary prj-btn-sm">
+    <a href="{{ route('modules.project.projects.show', [
+        'project' => $project['id']
+    ]) }}"
+   class="prj-btn prj-btn-secondary prj-btn-sm">
 
         Chi tiết
 
@@ -310,10 +312,6 @@
 
     </div>
 
-    <p class="prj-table-footer">
-        Bản xem thử giao diện MF-01. Dữ liệu minh họa,
-        chưa kết nối nghiệp vụ tạo dự án.
-    </p>
 
 @endsection
 
@@ -368,6 +366,7 @@
             search.addEventListener('input', filterProjects);
 
             filter.addEventListener('change', filterProjects);
+            filterProjects();
         })();
     </script>
 
