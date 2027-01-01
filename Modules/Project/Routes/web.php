@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Training\Routes as ExampleRoutes;
 use Modules\Project\Http\Controllers\ProjectController;
+use Modules\Project\Http\Controllers\TaskController;
 
 // Điểm vào Module Project.
 Route::redirect('/modules/project', '/modules/project/projects')
@@ -50,6 +51,17 @@ Route::middleware(['auth', 'can:access Project'])
             ->whereNumber('project')
             ->name('start');
 
+    });
+
+// MF-02: Công việc và giao việc.
+Route::middleware(['auth', 'can:access Project'])
+    ->prefix('modules/project/projects/{project}/tasks')
+    ->name('modules.project.tasks.')
+    ->whereNumber(['project', 'task'])
+    ->group(function () {
+        Route::get('/', [TaskController::class, 'index'])->name('index');
+        Route::post('/', [TaskController::class, 'store'])->name('store');
+        Route::post('/{task}/assign', [TaskController::class, 'assign'])->name('assign');
     });
 
 // MF-04: Trang mốc bàn giao của Thông.

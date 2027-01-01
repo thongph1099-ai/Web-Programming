@@ -513,7 +513,7 @@ Người review: Leader.
   - Task đang giao cho thành viên bị gỡ khỏi dự án xử lý thế nào (requirements chỉ yêu cầu "kiểm tra phân quyền khi đổi thành viên").
 - **Phạm vi tuần 1:** đề xuất bảng `prj_tasks`, `prj_task_dependencies`.
 - **Phạm vi tuần 2:** migration, model hai bảng; tạo công việc, cây công việc, giao việc và giao diện tab Công việc. **Chưa làm:** sửa/xóa công việc, khai báo phụ thuộc và chặn vòng, cảnh báo quá tải, chốt kế hoạch (`published`), gắn mốc, chia sẻ task cho cộng tác viên ngoài.
-- **Route, method, request/response:** dưới `/modules/project/projects/{project}/tasks`, tên `modules.project.tasks.*`; được thêm vào `Routes/web.php` khi ghép với PR của MF-01.
+- **Route, method, request/response:** dưới `/modules/project/projects/{project}/tasks`, tên `modules.project.tasks.*`.
   - `GET /` (`index`): cây công việc; không có quyền xem dự án → 404.
   - `POST /` (`store`): `title`, `parent_id`, `description`, `expected_result`, `source_ref`, `estimate_minutes`, `start_on`, `due_on`, `priority`, `is_required`, `assignee_id`, `idempotency_key`. Server tự sinh `code` theo cây (`1`, `1.1`, `1.1.1`), `status`, `version`, `plan_state`, `created_by`.
   - `POST /{task}/assign` (`assign`): `assignee_id` (trống = bỏ giao), `expected_version`; lệch version → 409.
@@ -526,7 +526,7 @@ Người review: Leader.
 - **Service, idempotency:** tạo task có `idempotency_key` (unique theo dự án); sửa task kiểm tra `version` trong transaction có `lockForUpdate`, lệch → 409; thêm phụ thuộc kiểm tra vòng trong transaction (theo mẫu `app/Training/Drafts.php`). Mỗi thao tác tạo/sửa/thêm phụ thuộc/chốt kế hoạch ghi audit qua hàm audit dùng chung của MF-01 **[chờ xác nhận – MF-01]**: người thao tác, thời điểm, giá trị trước/sau, lý do; không ghi nguyên payload.
 - **Config/env mới:** không.
 - **Phụ thuộc / hợp đồng tích hợp:** xem mục [Liên quan luồng khác](#liên-quan-luồng-khác).
-- **Kiểm tra tuần 2:** `Modules/Project/Tests/verify-tasks.php` — mã và thứ tự cây, gửi trùng, cha khác dự án, quyền chủ trì/thành viên/người ngoài, dự án nháp, giao cho người ngoài/đã rời/cộng tác viên ngoài, lệch version → 409, audit. Ngày 01/01/2027 đạt trên MySQL 8 và PostgreSQL 15, trên bản ghép thử với PR #10; SQL Server 2022 mới kiểm tra lệnh tạo bảng.
+- **Kiểm tra tuần 2:** `Modules/Project/Tests/verify-tasks.php` — mã và thứ tự cây, gửi trùng, cha khác dự án, quyền chủ trì/thành viên/người ngoài, dự án nháp, giao cho người ngoài/đã rời/cộng tác viên ngoài, lệch version → 409, audit. Ngày 01/01/2027 đạt trên MySQL 8 và PostgreSQL 15; SQL Server 2022 mới kiểm tra lệnh tạo bảng.
 - **Kiểm tra ánh xạ AC còn lại (tuần 3):** A → B rồi B → A bị chặn; cha–con vòng bị chặn khi cho đổi công việc cha.
 - **Triển khai, smoke test, khôi phục:** chưa có.
 - **AI:** MF-06 (gợi ý WBS) nhập kết quả vào `prj_tasks` ở `plan_state = draft`, Quản lý xác nhận mới `published`; `source_ref` giữ liên kết tới brief. Dữ liệu/train MF-06 từ tuần 3.

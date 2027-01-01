@@ -190,6 +190,14 @@ final class ProjectController
                     ]
                 ),
             ],
+
+            'tasks' => [
+                'label' => 'Công việc',
+                'url' => route(
+                    'modules.project.tasks.index',
+                    ['project' => $record->id]
+                ),
+            ],
         ];
 
         $canManageMembers = $this->access->can(

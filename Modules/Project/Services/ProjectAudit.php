@@ -9,6 +9,7 @@ use LogicException;
 use Modules\Project\Models\Project;
 use Modules\Project\Models\ProjectAuditEntry;
 use Modules\Project\Models\ProjectMember;
+use Modules\Project\Models\Task;
 
 final class ProjectAudit
 {
@@ -46,6 +47,28 @@ final class ProjectAudit
                 'user_id',
                 'role',
                 'status',
+            ],
+        ],
+
+        Task::class => [
+            'type' => 'task',
+
+            'actions' => [
+                'task.created',
+                'task.assigned',
+            ],
+
+            'fields' => [
+                'code',
+                'title',
+                'parent_id',
+                'assignee_id',
+                'estimate_minutes',
+                'start_on',
+                'due_on',
+                'priority',
+                'is_required',
+                'version',
             ],
         ],
     ];
