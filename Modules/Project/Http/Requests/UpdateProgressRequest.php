@@ -25,11 +25,12 @@ class UpdateProgressRequest extends FormRequest
             'note' => ['nullable', 'string', 'max:5000'],
             'evidence_ref' => ['nullable', 'string', 'max:500'],
             'evidence_version' => ['nullable', 'string', 'max:32'],
-            'minutes_spent' => ['nullable', 'integer', 'min:1', 'max:1440'], // 1440 phút = 1 ngày
+            // max là số lớn nhất cột INT chứa được, không phải quy định giờ làm (việc đó của Timesheets)
+            'minutes_spent' => ['nullable', 'integer', 'min:1', 'max:2147483647'],
             'worked_on' => ['nullable', 'required_with:minutes_spent', 'date_format:Y-m-d', 'before_or_equal:today'],
 
             // 2 ô ẩn trong form: chống ghi đè bài của người khác và chống bấm Lưu 2 lần
-            'version' => ['required', 'integer', 'min:1'],
+            'expected_version' => ['required', 'integer', 'min:1'],
             'idempotency_key' => ['required', 'uuid'],
         ];
     }
@@ -53,7 +54,7 @@ class UpdateProgressRequest extends FormRequest
 
         return [
             // Người dùng không nhìn thấy 2 ô ẩn nên chỉ bảo họ tải lại trang
-            'version.*' => $reload,
+            'expected_version.*' => $reload,
             'idempotency_key.*' => $reload,
 
             'to_status.in' => 'Trạng thái đã chọn không hợp lệ.',
@@ -61,7 +62,7 @@ class UpdateProgressRequest extends FormRequest
             'worked_on.before_or_equal' => 'Ngày làm không được ở tương lai.',
             'worked_on.date_format' => 'Ngày làm không đúng định dạng.',
             'minutes_spent.min' => 'Số phút phải từ :min trở lên.',
-            'minutes_spent.max' => 'Số phút không được quá :max (1 ngày).',
+            'minutes_spent.max' => 'Số phút quá lớn.',
             'required' => 'Chưa nhập :attribute.',
             'string' => 'Ô :attribute phải là chữ.',
             'integer' => 'Ô :attribute phải là số nguyên.',

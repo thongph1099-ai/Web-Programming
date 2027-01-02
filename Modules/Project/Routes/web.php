@@ -64,6 +64,9 @@ Route::middleware(['auth', 'can:access Project'])
         Route::post('/{task}/assign', [TaskController::class, 'assign'])->name('assign');
     });
 
+// MF-03: Theo dõi tiến độ.
+require __DIR__.'/mf03.php';
+
 // MF-04: Trang mốc bàn giao của Thông.
 Route::get(
     '/modules/project/milestones',

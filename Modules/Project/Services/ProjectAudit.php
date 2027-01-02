@@ -56,6 +56,7 @@ final class ProjectAudit
             'actions' => [
                 'task.created',
                 'task.assigned',
+                'task.progress',
             ],
 
             'fields' => [
@@ -68,6 +69,7 @@ final class ProjectAudit
                 'due_on',
                 'priority',
                 'is_required',
+                'status',
                 'version',
             ],
         ],
