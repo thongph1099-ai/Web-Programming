@@ -120,6 +120,15 @@ if (app()->environment('local')) {
 
                 }
             )->name('modules.project.preview.show');
-
         });
+
+        
+
+// MF-05: xem thử màn hình đóng dự án trên local (dữ liệu giả).
+if (app()->environment('local')) {
+    Route::get('/modules/project/closure-preview', [\Modules\Project\Http\Controllers\ClosureController::class, 'preview'])
+        ->middleware(['auth', 'can:access Project'])
+        ->name('modules.project.preview.closure');
+}
+
 }
