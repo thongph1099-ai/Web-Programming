@@ -4,8 +4,7 @@ File dùng chung của nhóm module Project, mỗi luồng một mục theo mã 
 
 ## PRJ-MF-01 — Khởi tạo dự án và phân quyền
 
-> Trạng thái: Đề xuất tuần 1, chờ nhóm xác nhận.
-> Code tuần 1 chỉ gồm provider; chưa có migration/service nghiệp vụ.
+Trạng thái: Đang triển khai MF-01 tuần 2 trên môi trường local.
 
 ### 1. Phạm vi và căn cứ
 
@@ -249,8 +248,25 @@ Thành phần chung:
 - Escape nội dung; form ghi dữ liệu có CSRF.
 - Asset của layout Project dùng nội bộ.
 
-Tuần 1 chốt quy ước; tuần 2 bàn giao layout dùng được.
-Chưa tạo giao diện hoặc route giả chỉ để minh họa.
+**Cập nhật tuần 2 — Giao diện chung MF-01**
+
+- `project::layouts.app`: layout chung toàn module.
+- `project::layouts.styles`: CSS dùng chung.
+- `project::layouts.project`: layout chi tiết và điều hướng
+  chức năng, bao gồm menu Trợ lý AI.
+- `project::projects.index`: danh sách dự án.
+- `project::projects.create`: form tạo dự án.
+- `project::projects.show`: chi tiết dự án.
+- Các luồng sử dụng section project-content để triển khai
+  nội dung nghiệp vụ riêng.
+- Tích hợp dữ liệu thật từ controller theo quyền truy cập.
+- Loại bỏ route và dữ liệu preview tạm của MF-01.
+- Danh sách và chi tiết sử dụng dữ liệu database thông qua
+  ProjectController và ProjectAccess.
+- Điểm vào Module Project chuyển đến danh sách dự án theo quyền.
+- Giữ nguyên chức năng thực hành của hệ thống tại
+  `/modules/project/examples`.
+- Các tab nghiệp vụ được tích hợp khi có route và quyền tương ứng.
 
 ### 7. Hợp đồng với các luồng khác
 
@@ -272,7 +288,26 @@ Chưa tạo giao diện hoặc route giả chỉ để minh họa.
 
 ### 8. Route, migration, kiểm thử và triển khai
 
-- Route/request/response cụ thể: bổ sung trước khi viết endpoint.
+**Endpoint MF-01 tuần 2:**
+
+| Method | URL                                           | Chức năng              |
+| ------ | --------------------------------------------- | ---------------------- |
+| GET    | `/modules/project/projects`                   | Danh sách dự án        |
+| GET    | `/modules/project/projects/create`            | Form tạo dự án         |
+| POST   | `/modules/project/projects`                   | Lưu dự án nháp         |
+| GET    | `/modules/project/projects/{project}`         | Chi tiết dự án         |
+| POST   | `/modules/project/projects/{project}/members` | Thêm thành viên        |
+| POST   | `/modules/project/projects/{project}/start`   | Xác nhận bắt đầu dự án |
+
+- Request tạo: code, name, objective, scope, manager_id,
+  start_on, due_on, idempotency_key.
+- Server xác định created_by, status, visibility và version.
+- Thành công chuyển về danh sách dự án.
+- Validate dữ liệu, chống tạo trùng và ghi audit cùng transaction.
+- Từ chối truy cập trái quyền bằng 403/404.
+- Cùng idempotency_key khác dữ liệu trả 409.
+- Endpoint nghiệp vụ không phụ thuộc APP_ENV.
+- Kiểm tra đăng nhập, quyền module và quyền cấp bản ghi phía server.
 - Route có auth, access Project và quyền bản ghi.
 - Scanner hiện có bọc module.active.
 - Giữ examples, không đăng ký trùng route.
@@ -305,8 +340,145 @@ Tuần 1:
 - Mở được bài mẫu Project.
 - Không đổi DB; phục hồi bằng revert code.
 
-Kết quả: Chưa kiểm tra.
+Kết quả: Đã kiểm tra.
 Review/PR: <Leader>.
+
+### 9. Triển khai tuần 2 — Nền tảng MF-01
+
+- Người phụ trách: Nguyễn Gia Hiếu.
+- Mã thay đổi: PRJ-MF01-W2-FOUNDATION.
+- Truy vết: PRJ-FR-01, PRJ-MF-01, PRJ-AC-01,
+  PRJ-RQ-CORE-01.
+
+#### Phạm vi đợt này
+
+- Migration và model cho prj_projects,
+  prj_project_members, prj_project_audits.
+- ProjectAccess kiểm tra quyền cấp dự án.
+- ProjectAudit ghi lịch sử thao tác dùng chung.
+- ProjectCreationService xử lý tạo dự án nháp.
+- ProjectController xử lý danh sách, tạo và chi tiết dự án.
+- Tạo dự án, lưu database, thiếu chủ trì giữ nháp.
+- Tự tạo membership nội bộ khi chọn chủ trì.
+- Hiển thị danh sách và chi tiết dự án theo quyền.
+- Layout Blade dùng chung toàn module.
+- Kiểm thử nghiệp vụ trên Docker/MySQL.
+
+#### Bổ sung sớm chức năng phục vụ tích hợp MF-02:
+
+- Hiển thị danh sách thành viên theo quyền dự án.
+- Thêm thành viên với role member, acceptor hoặc external.
+- Kiểm tra quyền manage_members và chặn thành viên trùng.
+- Xác nhận chuyển dự án từ draft sang active.
+- Kiểm tra quyền start, dữ liệu bắt buộc và expected_version.
+- Tăng version dự án khi thêm thành viên hoặc bắt đầu dự án.
+- Ghi audit project.member_added và project.started
+  trong cùng transaction.
+- Danh sách người dùng được kiểm tra theo quyền truy cập
+  Module Project và phạm vi được phép tham gia.
+- Không hard-code ID hoặc email tài khoản.
+- Nguồn nhân sự theo phạm vi doanh nghiệp: pending.
+
+Chưa triển khai trong đợt này:
+
+- Chỉnh sửa thông tin dự án và thay đổi chủ trì.
+- Thu hồi thành viên, tạm dừng, tiếp tục và hủy dự án.
+
+#### Dữ liệu và migration
+
+Sử dụng schema tại mục 2 của MF-01.
+
+Thứ tự migration:
+
+1. prj_projects.
+2. prj_project_members.
+3. prj_project_audits.
+
+Các migration của task, mốc và đóng dự án cần chạy
+sau migration prj_projects.
+
+Đề xuất sử dụng code dự án unique toàn hệ thống cho
+phạm vi triển khai ban đầu; chờ xác nhận trước khi áp dụng.
+
+Không thay đổi dữ liệu training\_\* hoặc migration đã chạy.
+Không dùng DB ENUM và SQL riêng của một driver.
+
+#### Phương án nâng cấp và phục hồi
+
+- Migration đợt đầu chỉ tạo ba bảng mới,
+  không thay đổi dữ liệu hiện có.
+- Bản cài cũ nâng cấp bằng php artisan migrate.
+- Các thay đổi schema tiếp theo sử dụng migration mới.
+- Sao lưu database trước khi triển khai môi trường chung.
+- Khi xảy ra lỗi, kiểm tra ảnh hưởng dữ liệu và phục hồi
+  bằng bản sao lưu cùng phiên bản code tương thích.
+- Không chạy migrate:fresh hoặc xóa volume database.
+- Không sửa migration đã chạy ở môi trường chung.
+
+#### Quyền và audit
+
+- Áp dụng access Project và quyền cấp bản ghi.
+- Đề xuất áp dụng ma trận quyền tại mục 4.
+- Đề xuất user có access Project được tạo nháp riêng.
+- Không tự động bỏ qua membership ở cấp dự án.
+- Quyền cấp task, nghiệm thu, đóng/mở lại cần kiểm tra
+  thêm trên đối tượng nghiệp vụ tương ứng.
+- Kiểm tra trạng thái trước thao tác ghi.
+- Audit được ghi trong cùng transaction.
+- Không ghi toàn bộ request hoặc dữ liệu nhạy cảm.
+
+#### Hợp đồng bàn giao
+
+- ProjectAccess::authorizeCreate().
+- ProjectAccess::authorize().
+- ProjectAccess::readableProjects().
+- ProjectAccess::isActiveMember().
+- ProjectAccess::assertActive().
+- ProjectAudit::record().
+- Layout: project::layouts.app.
+
+Các hàm trên sử dụng instance service thông qua
+Laravel dependency injection.
+
+Quyền riêng của task, blocker, nghiệm thu và đóng dự án
+được bổ sung sau khi có schema và policy liên quan.
+
+#### Cấu hình và triển khai
+
+- Không thêm dependency hoặc env.
+- Không thêm queue cho nghiệp vụ nền hiện tại.
+- Bổ sung endpoint tạo, danh sách và chi tiết dự án.
+- Không hard-code email hoặc ID người dùng.
+- Local/testing hỗ trợ chọn tài khoản cùng role demo.student.Project
+  có quyền access Project làm chủ trì.
+- Ngoài trường hợp demo, người tạo chỉ tự chọn mình làm chủ trì
+  trong khi chờ tích hợp nguồn nhân sự chính thức.
+- Nguồn nhân sự và phạm vi doanh nghiệp chính thức: pending.
+- Provider đã có từ tuần 1 tự nạp migration và view.
+- Chạy migration trên database phát triển riêng.
+- Kiểm tra database, model, quyền, audit và layout.
+- Sao lưu trước khi nâng cấp database có dữ liệu.
+- Phục hồi bằng phiên bản code tương thích và bản sao lưu
+  đã kiểm tra khi cần, không tự xóa bảng có dữ liệu.
+
+#### Kết quả kiểm thử
+
+| Nội dung                                     | Kết quả |
+| -------------------------------------------- | ------- |
+| Migration MySQL                              | Đạt     |
+| Model và quan hệ                             | Đạt     |
+| Tạo dự án và lưu database                    | Đạt     |
+| Thiếu chủ trì giữ nháp                       | Đạt     |
+| Validation dữ liệu                           | Đạt     |
+| Danh sách, tìm kiếm và chi tiết dự án        | Đạt     |
+| Phân quyền truy cập dự án                    | Đạt     |
+| Thêm thành viên và phân vai trò              | Đạt     |
+| Chặn thêm trùng thành viên                   | Đạt     |
+| Giới hạn quyền cộng tác viên ngoài cấp dự án | Đạt     |
+| Xác nhận bắt đầu dự án                       | Đạt     |
+| Kiểm tra dữ liệu trước khi bắt đầu           | Đạt     |
+
+Người review: Leader.
 
 ## PRJ-MF-02 — Phân rã công việc và lập kế hoạch
 
@@ -339,17 +511,23 @@ Review/PR: <Leader>.
   - Danh sách mức ưu tiên — requirements chỉ ghi "ưu tiên", đề xuất `low` / `normal` / `high` / `urgent`.
   - Giá trị mặc định của `is_required` (đề xuất `true`).
   - Task đang giao cho thành viên bị gỡ khỏi dự án xử lý thế nào (requirements chỉ yêu cầu "kiểm tra phân quyền khi đổi thành viên").
-- **Phạm vi đợt này (tuần 1):** chỉ đề xuất bảng `prj_tasks`, `prj_task_dependencies`. Chưa có migration, model, route, giao diện (tuần 2–3).
-- **Route, method, request/response:** chưa thiết kế (tuần 2).
+- **Phạm vi tuần 1:** đề xuất bảng `prj_tasks`, `prj_task_dependencies`.
+- **Phạm vi tuần 2:** migration, model hai bảng; tạo công việc, cây công việc, giao việc và giao diện tab Công việc. **Chưa làm:** sửa/xóa công việc, khai báo phụ thuộc và chặn vòng, cảnh báo quá tải, chốt kế hoạch (`published`), gắn mốc, chia sẻ task cho cộng tác viên ngoài.
+- **Route, method, request/response:** dưới `/modules/project/projects/{project}/tasks`, tên `modules.project.tasks.*`.
+  - `GET /` (`index`): cây công việc; không có quyền xem dự án → 404.
+  - `POST /` (`store`): `title`, `parent_id`, `description`, `expected_result`, `source_ref`, `estimate_minutes`, `start_on`, `due_on`, `priority`, `is_required`, `assignee_id`, `idempotency_key`. Server tự sinh `code` theo cây (`1`, `1.1`, `1.1.1`), `status`, `version`, `plan_state`, `created_by`.
+  - `POST /{task}/assign` (`assign`): `assignee_id` (trống = bỏ giao), `expected_version`; lệch version → 409.
+  - Không đủ quyền → 403; người nhận không hợp lệ hoặc công việc cha khác dự án → lỗi nhập liệu.
 - **Vai trò, permission:** `access Project` cấp module; cấp bản ghi dùng hàm kiểm tra quyền dùng chung của MF-01 **[chờ xác nhận – MF-01]**. Chỉ Quản lý dự án tạo/sửa kế hoạch; người nhận việc phải là thành viên dự án; chỉ thao tác khi dự án ở trạng thái còn hoạt động. Cộng tác viên ngoài chỉ đọc task được chia sẻ — cách đánh dấu chia sẻ (cột trên `prj_tasks` hay bảng riêng) **[chờ xác nhận – MF-01]**.
 - **Bảng dữ liệu:** xem mục [Bảng đề xuất](#bảng-đề-xuất). Dữ liệu gốc của `prj_tasks`, `prj_task_dependencies` thuộc MF-02; `status` sau khi tạo thuộc MF-03.
   - Tiền tố `prj_` theo `CUSTOMIZATION_GUIDE.md` §7 mục 5 (tránh trùng tên bảng giữa phân hệ, như `ai_*` của module AI); quy tắc áp dụng cho bảng của mọi luồng (vd. `prj_projects`, `prj_project_members`).
   - Người nhận việc trỏ `users.id`. Theo "Ranh giới dữ liệu dùng chung" (`REQUIREMENTS.md`), hồ sơ nhân viên thuộc Employees; Employees chưa được làm nên tạm dùng tài khoản người dùng, tích hợp Employees ghi `pending`.
-- **Migration:** chưa viết. Khi viết: Schema Builder, không ENUM / SQL riêng của từng DB, tên index ngắn tiền tố `prj_`, chạy được MySQL / PostgreSQL / SQL Server; migration nạp qua provider của MF-01.
+- **Migration:** `2026_12_31_020000_create_prj_tasks_tables.php`, chạy sau migration `prj_projects` của MF-01. Chỉ tạo bảng mới, không đổi dữ liệu cũ. Khóa ngoại dùng mặc định NO ACTION (vẫn chặn xóa như `restrict`, SQL Server không có từ khóa RESTRICT). `milestone_id` chưa có khóa ngoại.
 - **Service, idempotency:** tạo task có `idempotency_key` (unique theo dự án); sửa task kiểm tra `version` trong transaction có `lockForUpdate`, lệch → 409; thêm phụ thuộc kiểm tra vòng trong transaction (theo mẫu `app/Training/Drafts.php`). Mỗi thao tác tạo/sửa/thêm phụ thuộc/chốt kế hoạch ghi audit qua hàm audit dùng chung của MF-01 **[chờ xác nhận – MF-01]**: người thao tác, thời điểm, giá trị trước/sau, lý do; không ghi nguyên payload.
 - **Config/env mới:** không.
 - **Phụ thuộc / hợp đồng tích hợp:** xem mục [Liên quan luồng khác](#liên-quan-luồng-khác).
-- **Kiểm tra ánh xạ AC (dự kiến tuần 3):** A → B rồi B → A bị chặn; cha–con vòng bị chặn; giao cho người ngoài dự án bị chặn; hai người sửa cùng `version` → 409; gửi trùng `idempotency_key` không tạo thêm task.
+- **Kiểm tra tuần 2:** `Modules/Project/Tests/verify-tasks.php` — mã và thứ tự cây, gửi trùng, cha khác dự án, quyền chủ trì/thành viên/người ngoài, dự án nháp, giao cho người ngoài/đã rời/cộng tác viên ngoài, lệch version → 409, audit. Ngày 01/01/2027 đạt trên MySQL 8 và PostgreSQL 15; SQL Server 2022 mới kiểm tra lệnh tạo bảng.
+- **Kiểm tra ánh xạ AC còn lại (tuần 3):** A → B rồi B → A bị chặn; cha–con vòng bị chặn khi cho đổi công việc cha.
 - **Triển khai, smoke test, khôi phục:** chưa có.
 - **AI:** MF-06 (gợi ý WBS) nhập kết quả vào `prj_tasks` ở `plan_state = draft`, Quản lý xác nhận mới `published`; `source_ref` giữ liên kết tới brief. Dữ liệu/train MF-06 từ tuần 3.
 - **Người review / Leader tích hợp / PR:** Leader. Nơi push nhánh và mở PR theo hướng dẫn của Leader.
@@ -470,34 +648,34 @@ Theo quy ước nhóm: tiền tố `prj_`, ID bigint, thời lượng là số n
 
 Mỗi lần cập nhật là một dòng. **Chỉ thêm, không sửa, không xóa.**
 
-| Cột | Kiểu | Null | Ghi chú |
-|---|---|---|---|
-| `id` | `id()` | | |
-| `project_id` | FK → `prj_projects.id` | không | Server lấy từ task, không nhận từ client |
-| `task_id` | FK → `prj_tasks.id` | không | |
-| `task_version` | unsignedInteger | không | `version` của task **sau** lần cập nhật này |
-| `from_status` | string(24) | không | |
-| `to_status` | string(24) | không | Bằng `from_status` nếu chỉ ghi chú hoặc ghi giờ |
-| `note` | text | có | Bắt buộc khi trả lại, mở lại task hoặc đính chính |
-| `evidence_ref` | string(500) | có | Liên kết hoặc mã tài liệu minh chứng |
-| `evidence_version` | string(32) | có | Phiên bản minh chứng |
-| `minutes_spent` | unsignedInteger | có | Phút làm việc **tự khai**, chưa duyệt |
-| `worked_on` | date | có | Ngày làm; bắt buộc khi có `minutes_spent` |
-| `timesheet_ref` | string(64) | có | Mã dòng giờ bên Timesheets; để trống khi chưa tích hợp |
-| `blocker_id` | FK → `prj_task_blockers.id` | có | Vướng mắc gây ra lần chuyển trạng thái này |
-| `corrects_update_id` | FK → `prj_task_updates.id` | có | Dòng bị đính chính số giờ |
-| `actor_id` | FK → `users.id` | không | Server lấy từ người đăng nhập |
-| `idempotency_key` | uuid | không | Chống gửi trùng |
-| `request_hash` | string(64) | không | Cùng key nhưng khác nội dung → 409 |
-| `created_at` | timestamp | không | Giờ server; không có `updated_at` |
+| Cột                  | Kiểu                        | Null  | Ghi chú                                                |
+| -------------------- | --------------------------- | ----- | ------------------------------------------------------ |
+| `id`                 | `id()`                      |       |                                                        |
+| `project_id`         | FK → `prj_projects.id`      | không | Server lấy từ task, không nhận từ client               |
+| `task_id`            | FK → `prj_tasks.id`         | không |                                                        |
+| `task_version`       | unsignedInteger             | không | `version` của task **sau** lần cập nhật này            |
+| `from_status`        | string(24)                  | không |                                                        |
+| `to_status`          | string(24)                  | không | Bằng `from_status` nếu chỉ ghi chú hoặc ghi giờ        |
+| `note`               | text                        | có    | Bắt buộc khi trả lại, mở lại task hoặc đính chính      |
+| `evidence_ref`       | string(500)                 | có    | Liên kết hoặc mã tài liệu minh chứng                   |
+| `evidence_version`   | string(32)                  | có    | Phiên bản minh chứng                                   |
+| `minutes_spent`      | unsignedInteger             | có    | Phút làm việc **tự khai**, chưa duyệt                  |
+| `worked_on`          | date                        | có    | Ngày làm; bắt buộc khi có `minutes_spent`              |
+| `timesheet_ref`      | string(64)                  | có    | Mã dòng giờ bên Timesheets; để trống khi chưa tích hợp |
+| `blocker_id`         | FK → `prj_task_blockers.id` | có    | Vướng mắc gây ra lần chuyển trạng thái này             |
+| `corrects_update_id` | FK → `prj_task_updates.id`  | có    | Dòng bị đính chính số giờ                              |
+| `actor_id`           | FK → `users.id`             | không | Server lấy từ người đăng nhập                          |
+| `idempotency_key`    | uuid                        | không | Chống gửi trùng                                        |
+| `request_hash`       | string(64)                  | không | Cùng key nhưng khác nội dung → 409                     |
+| `created_at`         | timestamp                   | không | Giờ server; không có `updated_at`                      |
 
-| Index | Cột | Loại |
-|---|---|---|
-| `prj_tup_version_uq` | `task_id`, `task_version` | unique |
-| `prj_tup_idem_uq` | `project_id`, `idempotency_key` | unique |
-| `prj_tup_task_time_idx` | `task_id`, `created_at` | index |
-| `prj_tup_project_time_idx` | `project_id`, `created_at` | index |
-| `prj_tup_corrects_idx` | `corrects_update_id` | index |
+| Index                      | Cột                             | Loại   |
+| -------------------------- | ------------------------------- | ------ |
+| `prj_tup_version_uq`       | `task_id`, `task_version`       | unique |
+| `prj_tup_idem_uq`          | `project_id`, `idempotency_key` | unique |
+| `prj_tup_task_time_idx`    | `task_id`, `created_at`         | index  |
+| `prj_tup_project_time_idx` | `project_id`, `created_at`      | index  |
+| `prj_tup_corrects_idx`     | `corrects_update_id`            | index  |
 
 - `prj_tup_version_uq` là lớp chặn cuối ở database: hai request không thể cùng ghi một version.
 - Nhập sai giờ thì thêm dòng mới có `corrects_update_id`, số giờ mới thay số cũ. Tổng giờ = tổng `minutes_spent` của các dòng chưa bị đính chính. Một dòng chỉ bị đính chính một lần, sai tiếp thì đính chính dòng mới nhất. Quy tắc này kiểm tra trong service khi đang khóa task; không dùng unique vì SQL Server chỉ cho một giá trị NULL trong unique index.
@@ -506,30 +684,30 @@ Mỗi lần cập nhật là một dòng. **Chỉ thêm, không sửa, không x�
 
 Mỗi vướng mắc là một dòng. Một task có thể có nhiều vướng mắc cùng mở.
 
-| Cột | Kiểu | Null | Ghi chú |
-|---|---|---|---|
-| `id` | `id()` | | |
-| `project_id` | FK → `prj_projects.id` | không | Server lấy từ task |
-| `task_id` | FK → `prj_tasks.id` | không | |
-| `reason` | text | không | Nguyên nhân, luôn hiển thị cùng task |
-| `owner_id` | FK → `users.id` | không | Người cần xử lý, phải là thành viên nội bộ active |
-| `status` | string(16) | không | `open` / `resolved`, mặc định `open` |
-| `raised_by` | FK → `users.id` | không | |
-| `raised_at` | timestamp | không | |
-| `resolved_by` | FK → `users.id` | có | |
-| `resolved_at` | timestamp | có | |
-| `resolution_note` | text | có | Cách xử lý; bắt buộc khi `resolved` |
-| `version` | unsignedInteger | không | Mặc định 1, mỗi lần sửa +1 |
-| `idempotency_key` | uuid | không | Chống gửi trùng khi tạo |
-| `request_hash` | string(64) | không | Cùng key nhưng khác nội dung → 409 |
-| `created_at`, `updated_at` | timestamps | | |
+| Cột                        | Kiểu                   | Null  | Ghi chú                                           |
+| -------------------------- | ---------------------- | ----- | ------------------------------------------------- |
+| `id`                       | `id()`                 |       |                                                   |
+| `project_id`               | FK → `prj_projects.id` | không | Server lấy từ task                                |
+| `task_id`                  | FK → `prj_tasks.id`    | không |                                                   |
+| `reason`                   | text                   | không | Nguyên nhân, luôn hiển thị cùng task              |
+| `owner_id`                 | FK → `users.id`        | không | Người cần xử lý, phải là thành viên nội bộ active |
+| `status`                   | string(16)             | không | `open` / `resolved`, mặc định `open`              |
+| `raised_by`                | FK → `users.id`        | không |                                                   |
+| `raised_at`                | timestamp              | không |                                                   |
+| `resolved_by`              | FK → `users.id`        | có    |                                                   |
+| `resolved_at`              | timestamp              | có    |                                                   |
+| `resolution_note`          | text                   | có    | Cách xử lý; bắt buộc khi `resolved`               |
+| `version`                  | unsignedInteger        | không | Mặc định 1, mỗi lần sửa +1                        |
+| `idempotency_key`          | uuid                   | không | Chống gửi trùng khi tạo                           |
+| `request_hash`             | string(64)             | không | Cùng key nhưng khác nội dung → 409                |
+| `created_at`, `updated_at` | timestamps             |       |                                                   |
 
-| Index | Cột | Loại |
-|---|---|---|
-| `prj_blk_idem_uq` | `project_id`, `idempotency_key` | unique |
-| `prj_blk_task_idx` | `task_id`, `status` | index |
-| `prj_blk_owner_idx` | `owner_id`, `status` | index |
-| `prj_blk_project_idx` | `project_id`, `status` | index |
+| Index                 | Cột                             | Loại   |
+| --------------------- | ------------------------------- | ------ |
+| `prj_blk_idem_uq`     | `project_id`, `idempotency_key` | unique |
+| `prj_blk_task_idx`    | `task_id`, `status`             | index  |
+| `prj_blk_owner_idx`   | `owner_id`, `status`            | index  |
+| `prj_blk_project_idx` | `project_id`, `status`          | index  |
 
 Không mở lại vướng mắc đã `resolved`; gặp lại thì tạo dòng mới. Task đang chờ task khác xong **không** tạo vướng mắc, nguyên nhân đọc từ `prj_task_dependencies`.
 
@@ -537,18 +715,18 @@ Không mở lại vướng mắc đã `resolved`; gặp lại thì tạo dòng m
 
 Trả lời câu hỏi của MF-02 về nơi lưu lịch sử đổi hạn/ước lượng/người nhận: **đề xuất bảng riêng, MF-02 ghi, MF-05 và MF-07 đọc**. Bảng này cần vì `prj_tasks.due_on` có thể bị sửa. Không giữ hạn gốc thì không biết task có trễ so với kế hoạch ban đầu hay không.
 
-| Cột | Kiểu | Null | Ghi chú |
-|---|---|---|---|
-| `id` | `id()` | | |
-| `task_id` | FK → `prj_tasks.id` | không | |
-| `plan_no` | unsignedInteger | không | 1 = kế hoạch gốc lúc `published`; mỗi lần đổi +1 |
-| `task_version` | unsignedInteger | không | `version` của task sau khi đổi |
-| `start_on`, `due_on` | date | có | |
-| `estimate_minutes` | unsignedInteger | có | |
-| `assignee_id` | FK → `users.id` | có | |
-| `reason` | text | có | Bắt buộc từ `plan_no` = 2 |
-| `changed_by` | FK → `users.id` | không | |
-| `created_at` | timestamp | không | |
+| Cột                  | Kiểu                | Null  | Ghi chú                                          |
+| -------------------- | ------------------- | ----- | ------------------------------------------------ |
+| `id`                 | `id()`              |       |                                                  |
+| `task_id`            | FK → `prj_tasks.id` | không |                                                  |
+| `plan_no`            | unsignedInteger     | không | 1 = kế hoạch gốc lúc `published`; mỗi lần đổi +1 |
+| `task_version`       | unsignedInteger     | không | `version` của task sau khi đổi                   |
+| `start_on`, `due_on` | date                | có    |                                                  |
+| `estimate_minutes`   | unsignedInteger     | có    |                                                  |
+| `assignee_id`        | FK → `users.id`     | có    |                                                  |
+| `reason`             | text                | có    | Bắt buộc từ `plan_no` = 2                        |
+| `changed_by`         | FK → `users.id`     | không |                                                  |
+| `created_at`         | timestamp           | không |                                                  |
 
 Unique `prj_tpv_no_uq` (`task_id`, `plan_no`); index `prj_tpv_time_idx` (`task_id`, `created_at`).
 
@@ -556,15 +734,15 @@ Unique `prj_tpv_no_uq` (`task_id`, `plan_no`); index `prj_tpv_time_idx` (`task_i
 
 Xác nhận với MF-02: dùng `todo`, `in_progress`, `review`, `done`, `blocked`, lưu ở `prj_tasks.status`. Chỉ task `published` mới được cập nhật tiến độ.
 
-| Từ | Sang | Điều kiện |
-|---|---|---|
-| `todo` | `in_progress` | Các task đứng trước đã `done` (theo Odoo) |
-| `in_progress` | `review` | Có minh chứng |
-| `review` | `done` | Còn minh chứng, không còn vướng mắc mở, task đứng trước và task con đã `done` |
-| `review` | `in_progress` | Trả lại, bắt buộc lý do |
-| `done` | `in_progress` | Mở lại, bắt buộc lý do |
-| `todo`, `in_progress`, `review` | `blocked` | Chỉ qua thao tác báo vướng mắc |
-| `blocked` | Trạng thái trước khi bị chặn | Chỉ khi vướng mắc **cuối cùng** được gỡ; không bao giờ tự sang `done` |
+| Từ                              | Sang                         | Điều kiện                                                                     |
+| ------------------------------- | ---------------------------- | ----------------------------------------------------------------------------- |
+| `todo`                          | `in_progress`                | Các task đứng trước đã `done` (theo Odoo)                                     |
+| `in_progress`                   | `review`                     | Có minh chứng                                                                 |
+| `review`                        | `done`                       | Còn minh chứng, không còn vướng mắc mở, task đứng trước và task con đã `done` |
+| `review`                        | `in_progress`                | Trả lại, bắt buộc lý do                                                       |
+| `done`                          | `in_progress`                | Mở lại, bắt buộc lý do                                                        |
+| `todo`, `in_progress`, `review` | `blocked`                    | Chỉ qua thao tác báo vướng mắc                                                |
+| `blocked`                       | Trạng thái trước khi bị chặn | Chỉ khi vướng mắc **cuối cùng** được gỡ; không bao giờ tự sang `done`         |
 
 Các đường khác bị từ chối và trả về **toàn bộ** điều kiện còn thiếu. Trạng thái trước khi bị chặn đọc từ dòng `prj_task_updates` gần nhất chuyển sang `blocked`.
 
@@ -594,22 +772,22 @@ stateDiagram-v2
 
 Quyền đề xuất **[chờ xác nhận – MF-01]**:
 
-| Thao tác | Chủ trì | Người nhận task | Người xử lý vướng mắc | Thành viên khác | External |
-|---|---|---|---|---|---|
-| Xem lịch sử, vướng mắc | Có | Có | Có | Có | Chỉ task được chia sẻ |
-| Cập nhật trạng thái, ghi giờ, báo vướng mắc | Có | Có | Không | Không | Không |
-| `review` → `done`, trả lại, mở lại | Có | Không | Không | Không | Không |
-| Gỡ vướng mắc | Có | Không | Có | Không | Không |
+| Thao tác                                    | Chủ trì | Người nhận task | Người xử lý vướng mắc | Thành viên khác | External              |
+| ------------------------------------------- | ------- | --------------- | --------------------- | --------------- | --------------------- |
+| Xem lịch sử, vướng mắc                      | Có      | Có              | Có                    | Có              | Chỉ task được chia sẻ |
+| Cập nhật trạng thái, ghi giờ, báo vướng mắc | Có      | Có              | Không                 | Không           | Không                 |
+| `review` → `done`, trả lại, mở lại          | Có      | Không           | Không                 | Không           | Không                 |
+| Gỡ vướng mắc                                | Có      | Không           | Có                    | Không           | Không                 |
 
 ### Liên quan luồng khác (MF-03)
 
-| Luồng | MF-03 cung cấp | MF-03 cần |
-|---|---|---|
-| MF-01 | | Bổ sung quyền cấp task vào `ProjectAccess` theo bảng trên; hàm kiểm tra dự án còn ghi được |
-| MF-02 | Xác nhận `status`, `version` ở `prj_tasks`; MF-03 là nơi duy nhất đổi `status` sau khi tạo | Đồng ý `prj_task_plan_versions`; hàm lấy các task đứng trước chưa xong; cách hủy task |
-| MF-04 | `status = done` để kiểm tra việc bắt buộc; `done` **không** có nghĩa là mốc đã nghiệm thu | Có cho mở lại task `done` khi mốc đã `submitted`/`accepted` không (đề xuất: không). `evidence_ref` là minh chứng của task, tách với `prj_evidences` của mốc |
-| MF-05 | Vướng mắc còn mở: `prj_task_blockers` có `status = open`. Lúc hoàn tất: `created_at` của dòng mới nhất có `from_status` khác `done` và `to_status = done`, chỉ khi task đang `done` | Khi đóng dự án phải khóa dòng dự án để không có cập nhật chen vào |
-| Timesheets | `minutes_spent` là số tự khai | Giờ **đã duyệt** thuộc Timesheets. Chưa tích hợp thì ghi `pending`, MF-05 không được coi giờ tự khai là giờ đã duyệt |
+| Luồng      | MF-03 cung cấp                                                                                                                                                                      | MF-03 cần                                                                                                                                                   |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MF-01      |                                                                                                                                                                                     | Bổ sung quyền cấp task vào `ProjectAccess` theo bảng trên; hàm kiểm tra dự án còn ghi được                                                                  |
+| MF-02      | Xác nhận `status`, `version` ở `prj_tasks`; MF-03 là nơi duy nhất đổi `status` sau khi tạo                                                                                          | Đồng ý `prj_task_plan_versions`; hàm lấy các task đứng trước chưa xong; cách hủy task                                                                       |
+| MF-04      | `status = done` để kiểm tra việc bắt buộc; `done` **không** có nghĩa là mốc đã nghiệm thu                                                                                           | Có cho mở lại task `done` khi mốc đã `submitted`/`accepted` không (đề xuất: không). `evidence_ref` là minh chứng của task, tách với `prj_evidences` của mốc |
+| MF-05      | Vướng mắc còn mở: `prj_task_blockers` có `status = open`. Lúc hoàn tất: `created_at` của dòng mới nhất có `from_status` khác `done` và `to_status = done`, chỉ khi task đang `done` | Khi đóng dự án phải khóa dòng dự án để không có cập nhật chen vào                                                                                           |
+| Timesheets | `minutes_spent` là số tự khai                                                                                                                                                       | Giờ **đã duyệt** thuộc Timesheets. Chưa tích hợp thì ghi `pending`, MF-05 không được coi giờ tự khai là giờ đã duyệt                                        |
 
 ### Dữ liệu cho MF-07
 
@@ -624,28 +802,28 @@ Dữ liệu của hệ thống chưa đủ mức sàn 2.000 đối tượng, c�
 
 ### Cần chốt (chưa xác nhận)
 
-| # | Câu hỏi | Đề xuất |
-|---|---|---|
-| 1 | Cách tính tiến độ tổng (`REQUIREMENTS.md` mục 9) | Tổng `estimate_minutes` của task lá `done` / tổng của mọi task lá `published`. Task `blocked`, `review` tính 0. Có task thiếu ước lượng thì báo thiếu, không tự đoán |
-| 2 | Ai xác nhận `review` → `done` | Chủ trì |
-| 3 | Minh chứng có bắt buộc với mọi task không | Có |
-| 4 | Gỡ hết vướng mắc thì về đâu | Trạng thái trước khi bị chặn |
-| 5 | Người nhận hoặc người xử lý rời dự án | Giữ lịch sử, chủ trì phải chuyển người khác |
-| 6 | Giới hạn số phút mỗi ngày | Theo quy định của Timesheets, MF-03 không tự đặt |
+| #   | Câu hỏi                                          | Đề xuất                                                                                                                                                              |
+| --- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Cách tính tiến độ tổng (`REQUIREMENTS.md` mục 9) | Tổng `estimate_minutes` của task lá `done` / tổng của mọi task lá `published`. Task `blocked`, `review` tính 0. Có task thiếu ước lượng thì báo thiếu, không tự đoán |
+| 2   | Ai xác nhận `review` → `done`                    | Chủ trì                                                                                                                                                              |
+| 3   | Minh chứng có bắt buộc với mọi task không        | Có                                                                                                                                                                   |
+| 4   | Gỡ hết vướng mắc thì về đâu                      | Trạng thái trước khi bị chặn                                                                                                                                         |
+| 5   | Người nhận hoặc người xử lý rời dự án            | Giữ lịch sử, chủ trì phải chuyển người khác                                                                                                                          |
+| 6   | Giới hạn số phút mỗi ngày                        | Theo quy định của Timesheets, MF-03 không tự đặt                                                                                                                     |
 
 ### Kiểm tra dự kiến (tuần 3)
 
-| Tình huống | Kết quả mong đợi | Mã |
-|---|---|---|
-| Hai người cập nhật cùng `version` | Một thành công, một nhận 409 | RQ-CORE-03 |
-| Gỡ vướng mắc cuối cùng | Task về trạng thái cũ, không phải `done` | RQ-CORE-03 |
-| Còn một vướng mắc khác đang mở | Task vẫn `blocked` | AC-03 |
-| Tính tiến độ khi có task `blocked` | Không tính là đã xong | AC-03 |
-| Chuyển `done` khi thiếu minh chứng và task con chưa xong | Từ chối, liệt kê cả hai điều kiện | MF-03 |
-| Gửi trùng cùng `idempotency_key` | Không tăng giờ, không thêm dòng | Mục 8 |
-| Đính chính giờ | Tổng giờ dùng số mới, dòng cũ còn nguyên | Mục 4 |
-| Người ngoài dự án mở thẳng URL | 403 hoặc 404 | AC-01 |
-| Cập nhật khi dự án đã đóng | Từ chối | AC-05 |
+| Tình huống                                               | Kết quả mong đợi                         | Mã         |
+| -------------------------------------------------------- | ---------------------------------------- | ---------- |
+| Hai người cập nhật cùng `version`                        | Một thành công, một nhận 409             | RQ-CORE-03 |
+| Gỡ vướng mắc cuối cùng                                   | Task về trạng thái cũ, không phải `done` | RQ-CORE-03 |
+| Còn một vướng mắc khác đang mở                           | Task vẫn `blocked`                       | AC-03      |
+| Tính tiến độ khi có task `blocked`                       | Không tính là đã xong                    | AC-03      |
+| Chuyển `done` khi thiếu minh chứng và task con chưa xong | Từ chối, liệt kê cả hai điều kiện        | MF-03      |
+| Gửi trùng cùng `idempotency_key`                         | Không tăng giờ, không thêm dòng          | Mục 8      |
+| Đính chính giờ                                           | Tổng giờ dùng số mới, dòng cũ còn nguyên | Mục 4      |
+| Người ngoài dự án mở thẳng URL                           | 403 hoặc 404                             | AC-01      |
+| Cập nhật khi dự án đã đóng                               | Từ chối                                  | AC-05      |
 
 - **Migration (tuần 2):** Schema Builder, nạp qua provider của MF-01. Thứ tự tạo: `prj_projects` → `prj_tasks` → `prj_task_blockers` → `prj_task_updates`. Khi rollback thì xóa ngược lại; chỉ rollback ở máy phát triển.
 - **Queue, config/env mới:** không.
@@ -677,14 +855,14 @@ erDiagram
 - **Luồng:** nộp minh chứng → đề nghị nghiệm thu → chấp nhận hoặc trả lại kèm lý do.
 - **Trạng thái mốc:** `planned` → `submitted` → `accepted` / `returned`.
 
-| Bảng | Lưu gì |
-|---|---|
-| `prj_milestones` | mốc: dự án, tên, hạn, người duyệt, trạng thái, version |
-| `prj_deliverables` | sản phẩm bàn giao của mốc |
-| `prj_acceptance_criteria` | tiêu chí của mốc |
-| `prj_evidences` | file minh chứng, số phiên bản, người nộp |
-| `prj_acceptances` | kết quả, lý do, người duyệt, thời điểm |
-| `prj_acceptance_items` | từng tiêu chí đạt hay không, theo bản minh chứng nào |
+| Bảng                      | Lưu gì                                                 |
+| ------------------------- | ------------------------------------------------------ |
+| `prj_milestones`          | mốc: dự án, tên, hạn, người duyệt, trạng thái, version |
+| `prj_deliverables`        | sản phẩm bàn giao của mốc                              |
+| `prj_acceptance_criteria` | tiêu chí của mốc                                       |
+| `prj_evidences`           | file minh chứng, số phiên bản, người nộp               |
+| `prj_acceptances`         | kết quả, lý do, người duyệt, thời điểm                 |
+| `prj_acceptance_items`    | từng tiêu chí đạt hay không, theo bản minh chứng nào   |
 
 **Quy tắc**
 
@@ -773,32 +951,32 @@ erDiagram
 
 #### Điều kiện đóng dự án
 
-| # | Điều kiện | Kết quả nếu không đạt | Nguồn dữ liệu | Căn cứ |
-|---|---|---|---|---|
-| 1 | Dự án ở trạng thái "Đang thực hiện" | Chặn | `prj_projects.status` **[chờ xác nhận – MF-01]** | MF-05 tiền điều kiện; đề xuất, **chưa xác nhận** việc cho đóng từ "Tạm dừng" |
-| 2 | Không còn task bắt buộc mở (`plan_state = published`, `is_required = true`, `status ≠ done`), trừ task nằm trong chuyển giao được duyệt | Chặn | `prj_tasks` (MF-02) | MF-05 ngoại lệ "còn việc bắt buộc"; PRJ-RQ-CORE-04 |
-| 3 | Task bị chặn (`blocked`) tính là còn mở; liệt kê kèm nguyên nhân vướng mắc | Chặn nếu bắt buộc, ghi phần tồn nếu không | `prj_tasks` + bảng vướng mắc (MF-03) | `REQUIREMENTS.md` mục 5 quy tắc 2; PRJ-AC-03 |
-| 4 | Task không bắt buộc còn mở | Không chặn; ghi vào phần tồn | `prj_tasks` | **Chưa xác nhận** |
-| 5 | Mọi mốc ở trạng thái "Chấp nhận", hoặc nằm trong ngoại lệ được duyệt; không còn mốc "Đề nghị nghiệm thu" chưa có kết quả | Chặn | bảng mốc (MF-04) **[chờ xác nhận – MF-04]** | MF-05 bước 1; PRJ-RQ-CORE-04 |
-| 6 | Giờ công đã đối chiếu: không còn giờ chờ duyệt | Chặn | Timesheets **[chờ xác nhận – Timesheets]** | MF-05 bước 2; `REQUIREMENTS.md` mục 7 "giờ thực tế đã duyệt" |
-| 7 | Chi phí và hóa đơn đã đối chiếu; mốc đủ điều kiện thu phí đã chuyển sang Invoicing và được xác nhận | Chặn, hoặc giữ ở trạng thái đối soát nếu hệ thống ngoài chưa xác nhận | Invoicing và nguồn chi phí **[chờ xác nhận]** | MF-05 bước 2; `REQUIREMENTS.md` mục 7 |
-| 8 | Mọi phần tồn và ngoại lệ đã có người duyệt và lý do | Chặn | `prj_closure_items` (MF-05) | MF-05 bước 3 |
-| 9 | Báo cáo kết quả đã chốt trước khi đổi trạng thái dự án | Chặn | `prj_project_closures` (MF-05) | MF-05 bước 4 |
-| 10 | Người đóng có quyền Quản lý dự án; `version` dự án khớp lúc bấm đóng | 403 / 409 | hàm quyền MF-01 | `REQUIREMENTS.md` mục 3 và 4 |
+| #   | Điều kiện                                                                                                                               | Kết quả nếu không đạt                                                 | Nguồn dữ liệu                                    | Căn cứ                                                                       |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------- |
+| 1   | Dự án ở trạng thái "Đang thực hiện"                                                                                                     | Chặn                                                                  | `prj_projects.status` **[chờ xác nhận – MF-01]** | MF-05 tiền điều kiện; đề xuất, **chưa xác nhận** việc cho đóng từ "Tạm dừng" |
+| 2   | Không còn task bắt buộc mở (`plan_state = published`, `is_required = true`, `status ≠ done`), trừ task nằm trong chuyển giao được duyệt | Chặn                                                                  | `prj_tasks` (MF-02)                              | MF-05 ngoại lệ "còn việc bắt buộc"; PRJ-RQ-CORE-04                           |
+| 3   | Task bị chặn (`blocked`) tính là còn mở; liệt kê kèm nguyên nhân vướng mắc                                                              | Chặn nếu bắt buộc, ghi phần tồn nếu không                             | `prj_tasks` + bảng vướng mắc (MF-03)             | `REQUIREMENTS.md` mục 5 quy tắc 2; PRJ-AC-03                                 |
+| 4   | Task không bắt buộc còn mở                                                                                                              | Không chặn; ghi vào phần tồn                                          | `prj_tasks`                                      | **Chưa xác nhận**                                                            |
+| 5   | Mọi mốc ở trạng thái "Chấp nhận", hoặc nằm trong ngoại lệ được duyệt; không còn mốc "Đề nghị nghiệm thu" chưa có kết quả                | Chặn                                                                  | bảng mốc (MF-04) **[chờ xác nhận – MF-04]**      | MF-05 bước 1; PRJ-RQ-CORE-04                                                 |
+| 6   | Giờ công đã đối chiếu: không còn giờ chờ duyệt                                                                                          | Chặn                                                                  | Timesheets **[chờ xác nhận – Timesheets]**       | MF-05 bước 2; `REQUIREMENTS.md` mục 7 "giờ thực tế đã duyệt"                 |
+| 7   | Chi phí và hóa đơn đã đối chiếu; mốc đủ điều kiện thu phí đã chuyển sang Invoicing và được xác nhận                                     | Chặn, hoặc giữ ở trạng thái đối soát nếu hệ thống ngoài chưa xác nhận | Invoicing và nguồn chi phí **[chờ xác nhận]**    | MF-05 bước 2; `REQUIREMENTS.md` mục 7                                        |
+| 8   | Mọi phần tồn và ngoại lệ đã có người duyệt và lý do                                                                                     | Chặn                                                                  | `prj_closure_items` (MF-05)                      | MF-05 bước 3                                                                 |
+| 9   | Báo cáo kết quả đã chốt trước khi đổi trạng thái dự án                                                                                  | Chặn                                                                  | `prj_project_closures` (MF-05)                   | MF-05 bước 4                                                                 |
+| 10  | Người đóng có quyền Quản lý dự án; `version` dự án khớp lúc bấm đóng                                                                    | 403 / 409                                                             | hàm quyền MF-01                                  | `REQUIREMENTS.md` mục 3 và 4                                                 |
 
 Kiểm tra điều kiện là thao tác chỉ đọc, trả toàn bộ danh sách điều kiện chưa đạt (không dừng ở lỗi đầu tiên) để người dùng biết còn thiếu gì. Khi đóng thật, kiểm tra lại một lần trong transaction.
 
 #### Điều kiện mở lại dự án
 
-| # | Điều kiện | Căn cứ |
-|---|---|---|
-| 1 | Dự án đang "Hoàn tất" | Đề xuất |
-| 2 | Người mở lại có quyền Quản lý dự án; việc có cần duyệt thêm hay không: **chưa xác nhận** | Đề xuất |
-| 3 | Bắt buộc nhập lý do; lưu người thực hiện và thời điểm | MF-05 nhánh "Cần mở lại" |
-| 4 | Giữ nguyên bản ghi đóng và báo cáo cũ, liên kết tới lần mở lại; lần đóng sau tạo bản ghi mới (`closure_no` + 1) | `REQUIREMENTS.md` mục 4 "liên kết bản gốc" |
-| 5 | Trạng thái sau khi mở lại: "Đang thực hiện" | Đề xuất, **chưa xác nhận** |
-| 6 | Sau khi mở lại mới cho phát sinh giờ và task mới; hóa đơn đã phát hành không tự bị hủy | PRJ-AC-05; đề xuất |
-| 7 | Kiểm tra `version` dự án, gửi trùng yêu cầu không mở lại hai lần | `REQUIREMENTS.md` mục 4 và 8 |
+| #   | Điều kiện                                                                                                       | Căn cứ                                     |
+| --- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| 1   | Dự án đang "Hoàn tất"                                                                                           | Đề xuất                                    |
+| 2   | Người mở lại có quyền Quản lý dự án; việc có cần duyệt thêm hay không: **chưa xác nhận**                        | Đề xuất                                    |
+| 3   | Bắt buộc nhập lý do; lưu người thực hiện và thời điểm                                                           | MF-05 nhánh "Cần mở lại"                   |
+| 4   | Giữ nguyên bản ghi đóng và báo cáo cũ, liên kết tới lần mở lại; lần đóng sau tạo bản ghi mới (`closure_no` + 1) | `REQUIREMENTS.md` mục 4 "liên kết bản gốc" |
+| 5   | Trạng thái sau khi mở lại: "Đang thực hiện"                                                                     | Đề xuất, **chưa xác nhận**                 |
+| 6   | Sau khi mở lại mới cho phát sinh giờ và task mới; hóa đơn đã phát hành không tự bị hủy                          | PRJ-AC-05; đề xuất                         |
+| 7   | Kiểm tra `version` dự án, gửi trùng yêu cầu không mở lại hai lần                                                | `REQUIREMENTS.md` mục 4 và 8               |
 
 ```mermaid
 stateDiagram-v2
@@ -814,17 +992,17 @@ stateDiagram-v2
 
 ### Dữ liệu cần từ các luồng
 
-| Luồng | Dữ liệu MF-05 cần đọc | Dùng để | Trạng thái |
-|---|---|---|---|
-| MF-01 | `prj_projects`: `id`, `status`, `version`, người chủ trì; `prj_project_members` (vai trò); hàm kiểm tra quyền; hàm audit; hàm đổi trạng thái dự án | Kiểm tra quyền, đổi trạng thái, ghi vết | **[chờ xác nhận – MF-01]** |
-| MF-02 | `prj_tasks`: `id`, `code`, `title`, `parent_id`, `assignee_id`, `due_on`, `is_required`, `plan_state`, `status`, `version`; truy vấn việc còn mở dùng chung | Điều kiện 2, 3, 4; danh sách phần tồn | Đang chốt với MF-02, xem mục dưới |
-| MF-03 | Bảng vướng mắc: nguyên nhân, người xử lý, trạng thái; lịch sử đổi `status` (thời điểm hoàn tất từng task); quy tắc tính tiến độ tổng; liên kết giờ công | Điều kiện 3, báo cáo, nhãn cho MF-07 | **[chờ xác nhận – MF-03]** |
-| MF-04 | Bảng mốc: `id`, `project_id`, trạng thái, kết quả nghiệm thu, phiên bản tài liệu đã duyệt, danh sách task bắt buộc của mốc, phần đủ điều kiện thu phí | Điều kiện 5, 7; mục "mốc đã chấp nhận" trong báo cáo | **[chờ xác nhận – MF-04]** |
-| Timesheets (ngoài) | Giờ thực tế **đã duyệt** theo dự án và task, giờ đang chờ duyệt; mã hồ sơ nguồn và phiên bản; cách Timesheets từ chối ghi giờ khi dự án đã đóng | Điều kiện 6; tổng giờ; PRJ-AC-05 | **[chờ xác nhận – Timesheets]** |
-| Chi phí (ngoài) | Chi phí gắn dự án; mã hồ sơ nguồn và phiên bản | Điều kiện 7; tổng chi phí | Phân hệ nguồn **chưa xác nhận** |
-| Invoicing (ngoài) | Hóa đơn gắn dự án hoặc mốc, trạng thái, tiền | Điều kiện 7; đối soát | **[chờ xác nhận – Invoicing]** |
-| Documents (ngoài) | Tài liệu liên kết dự án (chỉ để liệt kê trong báo cáo và lưu trữ) | Báo cáo, lưu trữ | **[chờ xác nhận – Documents]** |
-| Planning (ngoài) | Nhu cầu nguồn lực và lịch đã bàn giao; có cần giải phóng nguồn lực khi đóng không | MF-05 bước 5 | **Chưa xác nhận** |
+| Luồng              | Dữ liệu MF-05 cần đọc                                                                                                                                       | Dùng để                                              | Trạng thái                        |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------- |
+| MF-01              | `prj_projects`: `id`, `status`, `version`, người chủ trì; `prj_project_members` (vai trò); hàm kiểm tra quyền; hàm audit; hàm đổi trạng thái dự án          | Kiểm tra quyền, đổi trạng thái, ghi vết              | **[chờ xác nhận – MF-01]**        |
+| MF-02              | `prj_tasks`: `id`, `code`, `title`, `parent_id`, `assignee_id`, `due_on`, `is_required`, `plan_state`, `status`, `version`; truy vấn việc còn mở dùng chung | Điều kiện 2, 3, 4; danh sách phần tồn                | Đang chốt với MF-02, xem mục dưới |
+| MF-03              | Bảng vướng mắc: nguyên nhân, người xử lý, trạng thái; lịch sử đổi `status` (thời điểm hoàn tất từng task); quy tắc tính tiến độ tổng; liên kết giờ công     | Điều kiện 3, báo cáo, nhãn cho MF-07                 | **[chờ xác nhận – MF-03]**        |
+| MF-04              | Bảng mốc: `id`, `project_id`, trạng thái, kết quả nghiệm thu, phiên bản tài liệu đã duyệt, danh sách task bắt buộc của mốc, phần đủ điều kiện thu phí       | Điều kiện 5, 7; mục "mốc đã chấp nhận" trong báo cáo | **[chờ xác nhận – MF-04]**        |
+| Timesheets (ngoài) | Giờ thực tế **đã duyệt** theo dự án và task, giờ đang chờ duyệt; mã hồ sơ nguồn và phiên bản; cách Timesheets từ chối ghi giờ khi dự án đã đóng             | Điều kiện 6; tổng giờ; PRJ-AC-05                     | **[chờ xác nhận – Timesheets]**   |
+| Chi phí (ngoài)    | Chi phí gắn dự án; mã hồ sơ nguồn và phiên bản                                                                                                              | Điều kiện 7; tổng chi phí                            | Phân hệ nguồn **chưa xác nhận**   |
+| Invoicing (ngoài)  | Hóa đơn gắn dự án hoặc mốc, trạng thái, tiền                                                                                                                | Điều kiện 7; đối soát                                | **[chờ xác nhận – Invoicing]**    |
+| Documents (ngoài)  | Tài liệu liên kết dự án (chỉ để liệt kê trong báo cáo và lưu trữ)                                                                                           | Báo cáo, lưu trữ                                     | **[chờ xác nhận – Documents]**    |
+| Planning (ngoài)   | Nhu cầu nguồn lực và lịch đã bàn giao; có cần giải phóng nguồn lực khi đóng không                                                                           | MF-05 bước 5                                         | **Chưa xác nhận**                 |
 
 Với mọi nguồn ngoài, MF-05 lưu **mã hồ sơ nguồn + phiên bản** vào `prj_closure_lines` để báo cáo truy ngược được, và không sao chép dữ liệu nguồn làm bản gốc.
 
@@ -832,17 +1010,17 @@ Với mọi nguồn ngoài, MF-05 lưu **mã hồ sơ nguồn + phiên bản** v
 
 `prj_tasks` của MF-02 đã có cột `plan_state`, `status`, `is_required` và index `prj_task_project_status_idx` (`project_id`, `status`). MF-02 đã giả định: **việc còn mở = `plan_state = published` và `status ≠ done`, có `is_required`**. MF-05 đề nghị chốt như sau:
 
-| Nội dung | Đề xuất của MF-05 | Cần MF-02 xác nhận |
-|---|---|---|
-| Điều kiện lọc | `project_id = :id AND plan_state = 'published' AND status <> 'done'` | Đúng chưa |
-| Task `draft` | Không tính là việc còn mở, nhưng báo riêng số lượng task còn `draft` khi đóng | Có cho đóng khi còn `draft` không; task `draft` xóa được hay phải publish |
-| Task `blocked` | Tính là còn mở | Đồng ý |
-| Task hủy sau khi chốt kế hoạch | Chưa có trạng thái hủy cho công việc; cần cách đánh dấu để không coi là "còn mở" | Cách hủy task đã chốt (MF-02 đã ghi là điểm chưa xác nhận) |
-| Task cha, task con | Tính từng task, không tự suy ra từ cha hoặc con | Task cha có `done` khi con chưa `done` không |
-| Task có người nhận đã rời dự án | Vẫn tính là còn mở, hiển thị người nhận cũ | Cách xử lý khi gỡ thành viên (MF-02 ghi là chưa xác nhận) |
-| Cột trả về | `id`, `code`, `title`, `parent_id`, `assignee_id`, `due_on`, `status`, `is_required`, `version` | Có cần thêm cột nào |
-| Nơi đặt truy vấn | **Một hàm dùng chung do MF-02 sở hữu** (service hoặc scope), để MF-04 (kiểm tra task bắt buộc), MF-05 (đóng) và MF-07 (snapshot) dùng cùng một định nghĩa, tránh lệch số | Đồng ý ai viết, ai gọi |
-| Hiệu năng | Dùng index sẵn có; truy vấn có phân trang hoặc giới hạn khi số task lớn | Index đủ chưa |
+| Nội dung                        | Đề xuất của MF-05                                                                                                                                                        | Cần MF-02 xác nhận                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| Điều kiện lọc                   | `project_id = :id AND plan_state = 'published' AND status <> 'done'`                                                                                                     | Đúng chưa                                                                 |
+| Task `draft`                    | Không tính là việc còn mở, nhưng báo riêng số lượng task còn `draft` khi đóng                                                                                            | Có cho đóng khi còn `draft` không; task `draft` xóa được hay phải publish |
+| Task `blocked`                  | Tính là còn mở                                                                                                                                                           | Đồng ý                                                                    |
+| Task hủy sau khi chốt kế hoạch  | Chưa có trạng thái hủy cho công việc; cần cách đánh dấu để không coi là "còn mở"                                                                                         | Cách hủy task đã chốt (MF-02 đã ghi là điểm chưa xác nhận)                |
+| Task cha, task con              | Tính từng task, không tự suy ra từ cha hoặc con                                                                                                                          | Task cha có `done` khi con chưa `done` không                              |
+| Task có người nhận đã rời dự án | Vẫn tính là còn mở, hiển thị người nhận cũ                                                                                                                               | Cách xử lý khi gỡ thành viên (MF-02 ghi là chưa xác nhận)                 |
+| Cột trả về                      | `id`, `code`, `title`, `parent_id`, `assignee_id`, `due_on`, `status`, `is_required`, `version`                                                                          | Có cần thêm cột nào                                                       |
+| Nơi đặt truy vấn                | **Một hàm dùng chung do MF-02 sở hữu** (service hoặc scope), để MF-04 (kiểm tra task bắt buộc), MF-05 (đóng) và MF-07 (snapshot) dùng cùng một định nghĩa, tránh lệch số | Đồng ý ai viết, ai gọi                                                    |
+| Hiệu năng                       | Dùng index sẵn có; truy vấn có phân trang hoặc giới hạn khi số task lớn                                                                                                  | Index đủ chưa                                                             |
 
 Việc còn mở **bắt buộc** (`is_required = true`) quyết định chặn đóng; việc còn mở **không bắt buộc** chỉ đi vào phần tồn.
 
@@ -854,34 +1032,34 @@ Tất cả là đề xuất, tên và kiểu có thể đổi sau khi chốt v�
 
 Mỗi lần đóng là một dòng; mở lại rồi đóng lần nữa tạo dòng mới.
 
-| Cột | Kiểu | Null | Ghi chú |
-|---|---|---|---|
-| `id` | `id()` | | |
-| `project_id` | FK → `prj_projects.id` | không | **[chờ xác nhận – MF-01]**; `restrict` khi xóa |
-| `closure_no` | unsignedInteger | không | Lần đóng thứ mấy, bắt đầu từ 1 |
-| `state` | string(16) | không | `closed` / `reopened`, mặc định `closed` |
-| `report_state` | string(16) | không | `queued` / `running` / `done` / `failed` (tác vụ nền) |
-| `total_minutes` | unsignedBigInteger | có | Tổng giờ đã duyệt, đơn vị phút, khớp đơn vị với `estimate_minutes` của MF-02 |
-| `total_expense` | decimal(18,2) | có | Đơn vị tiền tệ **chưa xác nhận** |
-| `total_invoiced` | decimal(18,2) | có | |
-| `progress_percent` | decimal(5,2) | có | Theo quy tắc tiến độ tổng đã chốt **chưa xác nhận** |
-| `outstanding_required` | unsignedInteger | không | Số việc bắt buộc còn mở lúc đóng (chỉ khác 0 khi có chuyển giao được duyệt) |
-| `outstanding_optional` | unsignedInteger | không | Số việc không bắt buộc còn mở lúc đóng |
-| `summary` | text | có | Nhận xét kết quả dự án |
-| `closed_by` | FK → `users.id` | không | |
-| `closed_at` | timestamp | không | |
-| `reopened_by` | FK → `users.id` | có | |
-| `reopened_at` | timestamp | có | |
-| `reopen_reason` | text | có | Bắt buộc khi `reopened_at` có giá trị |
-| `version` | unsignedInteger | không | Mặc định 1, mỗi lần sửa +1 |
-| `idempotency_key` | uuid | không | Chống gửi trùng |
-| `created_at`, `updated_at` | timestamps | | |
+| Cột                        | Kiểu                   | Null  | Ghi chú                                                                      |
+| -------------------------- | ---------------------- | ----- | ---------------------------------------------------------------------------- |
+| `id`                       | `id()`                 |       |                                                                              |
+| `project_id`               | FK → `prj_projects.id` | không | **[chờ xác nhận – MF-01]**; `restrict` khi xóa                               |
+| `closure_no`               | unsignedInteger        | không | Lần đóng thứ mấy, bắt đầu từ 1                                               |
+| `state`                    | string(16)             | không | `closed` / `reopened`, mặc định `closed`                                     |
+| `report_state`             | string(16)             | không | `queued` / `running` / `done` / `failed` (tác vụ nền)                        |
+| `total_minutes`            | unsignedBigInteger     | có    | Tổng giờ đã duyệt, đơn vị phút, khớp đơn vị với `estimate_minutes` của MF-02 |
+| `total_expense`            | decimal(18,2)          | có    | Đơn vị tiền tệ **chưa xác nhận**                                             |
+| `total_invoiced`           | decimal(18,2)          | có    |                                                                              |
+| `progress_percent`         | decimal(5,2)           | có    | Theo quy tắc tiến độ tổng đã chốt **chưa xác nhận**                          |
+| `outstanding_required`     | unsignedInteger        | không | Số việc bắt buộc còn mở lúc đóng (chỉ khác 0 khi có chuyển giao được duyệt)  |
+| `outstanding_optional`     | unsignedInteger        | không | Số việc không bắt buộc còn mở lúc đóng                                       |
+| `summary`                  | text                   | có    | Nhận xét kết quả dự án                                                       |
+| `closed_by`                | FK → `users.id`        | không |                                                                              |
+| `closed_at`                | timestamp              | không |                                                                              |
+| `reopened_by`              | FK → `users.id`        | có    |                                                                              |
+| `reopened_at`              | timestamp              | có    |                                                                              |
+| `reopen_reason`            | text                   | có    | Bắt buộc khi `reopened_at` có giá trị                                        |
+| `version`                  | unsignedInteger        | không | Mặc định 1, mỗi lần sửa +1                                                   |
+| `idempotency_key`          | uuid                   | không | Chống gửi trùng                                                              |
+| `created_at`, `updated_at` | timestamps             |       |                                                                              |
 
-| Index | Cột | Loại |
-|---|---|---|
-| `prj_clo_no_uq` | `project_id`, `closure_no` | unique |
-| `prj_clo_idem_uq` | `project_id`, `idempotency_key` | unique |
-| `prj_clo_project_idx` | `project_id`, `state` | index |
+| Index                 | Cột                             | Loại   |
+| --------------------- | ------------------------------- | ------ |
+| `prj_clo_no_uq`       | `project_id`, `closure_no`      | unique |
+| `prj_clo_idem_uq`     | `project_id`, `idempotency_key` | unique |
+| `prj_clo_project_idx` | `project_id`, `state`           | index  |
 
 Không xóa và không sửa số liệu của dòng đã `closed` (giữ lịch sử — PRJ-AC-05, PRJ-RQ-CORE-05); chỉ cập nhật cột mở lại và `state`.
 
@@ -889,69 +1067,69 @@ Không xóa và không sửa số liệu của dòng đã `closed` (giữ lịch
 
 Phần tồn và ngoại lệ được công khai trong báo cáo (việc còn mở, mốc chưa nghiệm thu, giờ hoặc chi phí chưa đối chiếu được).
 
-| Cột | Kiểu | Null | Ghi chú |
-|---|---|---|---|
-| `id` | `id()` | | |
-| `closure_id` | FK → `prj_project_closures.id` | không | |
-| `item_type` | string(16) | không | `task` / `milestone` / `time` / `expense` / `invoice` |
-| `item_id` | bigint | không | Id của hồ sơ nguồn |
-| `item_version` | unsignedInteger | có | Phiên bản hồ sơ nguồn lúc đóng |
-| `decision` | string(16) | không | `handover` (chuyển giao) / `exception` (ngoại lệ) / `carry_over` (phần tồn không bắt buộc) |
-| `handover_to` | FK → `users.id` | có | Người nhận chuyển giao |
-| `reason` | text | không | Lý do, bắt buộc |
-| `approved_by` | FK → `users.id` | có | Bắt buộc với `handover` và `exception` |
-| `approved_at` | timestamp | có | |
-| `created_at` | timestamp | | |
+| Cột            | Kiểu                           | Null  | Ghi chú                                                                                    |
+| -------------- | ------------------------------ | ----- | ------------------------------------------------------------------------------------------ |
+| `id`           | `id()`                         |       |                                                                                            |
+| `closure_id`   | FK → `prj_project_closures.id` | không |                                                                                            |
+| `item_type`    | string(16)                     | không | `task` / `milestone` / `time` / `expense` / `invoice`                                      |
+| `item_id`      | bigint                         | không | Id của hồ sơ nguồn                                                                         |
+| `item_version` | unsignedInteger                | có    | Phiên bản hồ sơ nguồn lúc đóng                                                             |
+| `decision`     | string(16)                     | không | `handover` (chuyển giao) / `exception` (ngoại lệ) / `carry_over` (phần tồn không bắt buộc) |
+| `handover_to`  | FK → `users.id`                | có    | Người nhận chuyển giao                                                                     |
+| `reason`       | text                           | không | Lý do, bắt buộc                                                                            |
+| `approved_by`  | FK → `users.id`                | có    | Bắt buộc với `handover` và `exception`                                                     |
+| `approved_at`  | timestamp                      | có    |                                                                                            |
+| `created_at`   | timestamp                      |       |                                                                                            |
 
-| Index | Cột | Loại |
-|---|---|---|
+| Index                 | Cột                      | Loại  |
+| --------------------- | ------------------------ | ----- |
 | `prj_cit_closure_idx` | `closure_id`, `decision` | index |
-| `prj_cit_item_idx` | `item_type`, `item_id` | index |
+| `prj_cit_item_idx`    | `item_type`, `item_id`   | index |
 
 #### `prj_closure_lines`
 
 Các dòng đối chiếu của báo cáo, để drill-down từ tổng về hồ sơ nguồn (PRJ-RQ-CORE-05).
 
-| Cột | Kiểu | Null | Ghi chú |
-|---|---|---|---|
-| `id` | `id()` | | |
-| `closure_id` | FK → `prj_project_closures.id` | không | |
-| `source_type` | string(16) | không | `timesheet` / `expense` / `invoice` / `milestone` / `task` |
-| `source_ref` | string(64) | không | Mã hồ sơ nguồn |
-| `source_version` | string(32) | có | Phiên bản hồ sơ nguồn |
-| `quantity` | decimal(18,2) | có | Số phút hoặc số lượng |
-| `amount` | decimal(18,2) | có | Số tiền |
-| `reconcile_state` | string(16) | không | `confirmed` / `pending` / `failed`; chưa xác nhận từ hệ thống ngoài thì `pending`, không tính là thành công |
-| `created_at` | timestamp | | |
+| Cột               | Kiểu                           | Null  | Ghi chú                                                                                                     |
+| ----------------- | ------------------------------ | ----- | ----------------------------------------------------------------------------------------------------------- |
+| `id`              | `id()`                         |       |                                                                                                             |
+| `closure_id`      | FK → `prj_project_closures.id` | không |                                                                                                             |
+| `source_type`     | string(16)                     | không | `timesheet` / `expense` / `invoice` / `milestone` / `task`                                                  |
+| `source_ref`      | string(64)                     | không | Mã hồ sơ nguồn                                                                                              |
+| `source_version`  | string(32)                     | có    | Phiên bản hồ sơ nguồn                                                                                       |
+| `quantity`        | decimal(18,2)                  | có    | Số phút hoặc số lượng                                                                                       |
+| `amount`          | decimal(18,2)                  | có    | Số tiền                                                                                                     |
+| `reconcile_state` | string(16)                     | không | `confirmed` / `pending` / `failed`; chưa xác nhận từ hệ thống ngoài thì `pending`, không tính là thành công |
+| `created_at`      | timestamp                      |       |                                                                                                             |
 
-| Index | Cột | Loại |
-|---|---|---|
-| `prj_cln_closure_idx` | `closure_id`, `source_type` | index |
-| `prj_cln_source_uq` | `closure_id`, `source_type`, `source_ref` | unique |
+| Index                 | Cột                                       | Loại   |
+| --------------------- | ----------------------------------------- | ------ |
+| `prj_cln_closure_idx` | `closure_id`, `source_type`               | index  |
+| `prj_cln_source_uq`   | `closure_id`, `source_type`, `source_ref` | unique |
 
 `prj_cln_source_uq` giúp job tạo báo cáo chạy lại không sinh dòng trùng.
 
 ### Liên quan luồng khác (MF-05)
 
-| Luồng | MF-05 giả định | Cần xác nhận |
-|---|---|---|
-| MF-01 | Có hàm kiểm tra quyền, hàm audit, hàm đổi trạng thái dự án (kiểm tra `version`); `prj_projects.id` bigint | Tên hàm; giá trị trạng thái "Hoàn tất"; MF-05 chỉ gọi hàm đổi trạng thái, không tự ghi `prj_projects` |
-| MF-02 | Dùng chung một hàm truy vấn việc còn mở; `is_required`, `plan_state`, `status` như đã khai báo; khóa dòng dự án khi tạo task | Các điểm trong bảng truy vấn ở trên |
-| MF-03 | Có lịch sử đổi `status` (biết task hoàn tất lúc nào) và bảng vướng mắc; có quy tắc tính tiến độ tổng | Tên bảng, trường; ranh giới tiến độ tổng thuộc MF-03 hay MF-05 |
-| MF-04 | Mốc có trạng thái Chấp nhận/Trả lại và kết quả nghiệm thu; `milestone_id` ở `prj_tasks` nối FK được | Tên bảng, kiểu ID; mốc ngoại lệ được ghi thế nào |
-| MF-07 | Nhận dữ liệu kết quả từ bản ghi đóng | Xem mục dưới |
-| Timesheets, chi phí, Invoicing | Cung cấp dữ liệu đã duyệt kèm mã nguồn và phiên bản; từ chối ghi mới khi dự án đã đóng | Hợp đồng sự kiện, cách báo lỗi khi tắt hoặc timeout |
+| Luồng                          | MF-05 giả định                                                                                                               | Cần xác nhận                                                                                          |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| MF-01                          | Có hàm kiểm tra quyền, hàm audit, hàm đổi trạng thái dự án (kiểm tra `version`); `prj_projects.id` bigint                    | Tên hàm; giá trị trạng thái "Hoàn tất"; MF-05 chỉ gọi hàm đổi trạng thái, không tự ghi `prj_projects` |
+| MF-02                          | Dùng chung một hàm truy vấn việc còn mở; `is_required`, `plan_state`, `status` như đã khai báo; khóa dòng dự án khi tạo task | Các điểm trong bảng truy vấn ở trên                                                                   |
+| MF-03                          | Có lịch sử đổi `status` (biết task hoàn tất lúc nào) và bảng vướng mắc; có quy tắc tính tiến độ tổng                         | Tên bảng, trường; ranh giới tiến độ tổng thuộc MF-03 hay MF-05                                        |
+| MF-04                          | Mốc có trạng thái Chấp nhận/Trả lại và kết quả nghiệm thu; `milestone_id` ở `prj_tasks` nối FK được                          | Tên bảng, kiểu ID; mốc ngoại lệ được ghi thế nào                                                      |
+| MF-07                          | Nhận dữ liệu kết quả từ bản ghi đóng                                                                                         | Xem mục dưới                                                                                          |
+| Timesheets, chi phí, Invoicing | Cung cấp dữ liệu đã duyệt kèm mã nguồn và phiên bản; từ chối ghi mới khi dự án đã đóng                                       | Hợp đồng sự kiện, cách báo lỗi khi tắt hoặc timeout                                                   |
 
 ### Phối hợp với nhóm MF-07
 
 MF-07 (rủi ro trễ tiến độ) cần dữ liệu có kết quả thật. Dự án đã đóng là nơi duy nhất có "kết quả" của từng task, nên MF-05 và MF-07 cần thống nhất bốn việc:
 
-| Việc | Đề xuất để thảo luận | Ai quyết |
-|---|---|---|
-| **Nguồn dữ liệu** | Dữ liệu của hệ thống này không đủ 2.000 đối tượng nếu chỉ lấy từ dự án đã đóng; cần nguồn thật hoặc công khai khác, ghi rõ nguồn, giấy phép, số lượng, và không commit dữ liệu riêng vào Git | Nhóm MF-07, Leader |
-| **Nhãn** | "Trễ" = task hoàn tất sau hạn **của kế hoạch gốc**. `due_on` của MF-02 có thể bị sửa sau khi chốt, nên cần lưu hạn gốc lúc `published` hoặc đọc từ lịch sử đổi hạn. Task chưa xong lúc đóng (chuyển giao) là chưa biết kết quả, **không** gán nhãn "không trễ" | MF-07 với MF-02, MF-03 |
-| **Metric** | Theo `AI_REQUIREMENTS_STANDARD.md`: Macro-F1 ≥ 0,75, recall từng lớp ≥ 0,60, ECE ≤ 0,10, hơn baseline mạnh nhất ≥ 5 điểm phần trăm; chia tập theo thời gian và theo dự án | MF-07 |
-| **Phần cứng** | Cấu hình máy train và máy chạy; job tạo báo cáo của MF-05 chạy chung queue nên không được tranh tài nguyên với job AI | Nhóm MF-07, Leader |
+| Việc              | Đề xuất để thảo luận                                                                                                                                                                                                                                           | Ai quyết               |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| **Nguồn dữ liệu** | Dữ liệu của hệ thống này không đủ 2.000 đối tượng nếu chỉ lấy từ dự án đã đóng; cần nguồn thật hoặc công khai khác, ghi rõ nguồn, giấy phép, số lượng, và không commit dữ liệu riêng vào Git                                                                   | Nhóm MF-07, Leader     |
+| **Nhãn**          | "Trễ" = task hoàn tất sau hạn **của kế hoạch gốc**. `due_on` của MF-02 có thể bị sửa sau khi chốt, nên cần lưu hạn gốc lúc `published` hoặc đọc từ lịch sử đổi hạn. Task chưa xong lúc đóng (chuyển giao) là chưa biết kết quả, **không** gán nhãn "không trễ" | MF-07 với MF-02, MF-03 |
+| **Metric**        | Theo `AI_REQUIREMENTS_STANDARD.md`: Macro-F1 ≥ 0,75, recall từng lớp ≥ 0,60, ECE ≤ 0,10, hơn baseline mạnh nhất ≥ 5 điểm phần trăm; chia tập theo thời gian và theo dự án                                                                                      | MF-07                  |
+| **Phần cứng**     | Cấu hình máy train và máy chạy; job tạo báo cáo của MF-05 chạy chung queue nên không được tranh tài nguyên với job AI                                                                                                                                          | Nhóm MF-07, Leader     |
 
 Việc MF-05 có thể cung cấp cho MF-07: thời điểm hoàn tất từng task (từ lịch sử MF-03), cờ task nằm trong chuyển giao, và snapshot cuối của dự án. Việc ghi thêm trường nào là **chưa xác nhận**, chờ nhóm MF-07 cho biết trường cần lấy.
 
